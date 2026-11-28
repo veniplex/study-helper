@@ -126,7 +126,10 @@ export function WritingWorkspace(props: {
             </Badge>
           )}
         </h2>
-        <DeleteButton action={deleteWritingProject.bind(null, project.id)} />
+        <DeleteButton
+          action={deleteWritingProject.bind(null, project.id)}
+          name={project.title}
+        />
       </div>
 
       <Card>

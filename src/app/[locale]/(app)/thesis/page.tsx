@@ -7,6 +7,8 @@ import { writingMilestone, writingProject } from "@/db/schema"
 import { requireSession } from "@/lib/auth/session"
 import { listAvailableModels } from "@/lib/ai/registry"
 import { getStudyContext } from "@/lib/studies/context"
+import { PageHeader } from "@/components/layout/page-header"
+import { Badge } from "@/components/ui/badge"
 import { BrainstormDialog, ThesisCreateDialog } from "@/components/writing/thesis-create"
 import { RetryThesisButton } from "@/components/writing/retry-thesis-button"
 import {
@@ -57,8 +59,8 @@ export default async function ThesisPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-heading text-xl font-semibold tracking-tight">{t("title")}</h1>
+      <PageHeader title={t("title")} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {!current && activeProgram && (
           <div className="flex gap-2">
             <BrainstormDialog aiAvailable={aiAvailable} programId={activeProgram.id} />
@@ -79,9 +81,7 @@ export default async function ThesisPage() {
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-medium">
-              {t("attemptOf", { n: current.attempt, max: maxAttempts })}
-            </span>
+            <Badge variant="soft">{t("attemptOf", { n: current.attempt, max: maxAttempts })}</Badge>
             {current.attempt < maxAttempts && <RetryThesisButton thesisId={current.id} />}
           </div>
           <WritingWorkspace
@@ -101,9 +101,7 @@ export default async function ThesisPage() {
               <div className="mt-4 space-y-6">
                 {previous.map((p) => (
                   <div key={p.id} className="space-y-2">
-                    <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-medium">
-                      {t("attempt", { n: p.attempt })}
-                    </span>
+                    <Badge variant="soft">{t("attempt", { n: p.attempt })}</Badge>
                     <WritingWorkspace
                       project={p as WritingProjectData}
                       variant="scientific"
