@@ -1,125 +1,113 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Bento Pop: tokens (generated) stay unlayered so they win over Tailwind's theme layer;
+   the component classes go into the components layer so Tailwind utilities can override them. */
+@import "../styles/bento-tokens.css";
+@import "../styles/bento-pop.css" layer(components);
+@import "../styles/bento-extensions.css" layer(components);
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
 
+/*
+ * Tailwind bridge. The Bento tokens (--bg, --surface, --ink, --muted, --accent ...)
+ * are the real custom properties. Tailwind's shadcn-style names are mapped onto
+ * them here only, so existing utilities keep working with the new values:
+ *
+ *   background -> bg              foreground -> ink
+ *   card, popover -> surface      (card|popover)-foreground -> ink
+ *   primary -> inverse            primary-foreground -> on-inverse
+ *   secondary -> accent-soft      secondary-foreground -> ink
+ *   muted -> surface-2            muted-foreground -> muted   (Bento "muted" is a text colour)
+ *   accent (hover surface) -> accent-soft   accent-foreground -> ink
+ *   destructive -> danger         border -> border   input -> border-strong   ring -> focus
+ *
+ * The real Bento accent is bg-accent-brand / text-accent-brand.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-heading: var(--font-display);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
+
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--inverse);
+  --color-primary-foreground: var(--on-inverse);
+  --color-secondary: var(--accent-soft);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--danger);
   --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
+  --color-input: var(--border-strong);
+  --color-ring: var(--focus);
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-primary: var(--inverse);
+  --color-sidebar-primary-foreground: var(--on-inverse);
+  --color-sidebar-accent: var(--accent-soft);
+  --color-sidebar-accent-foreground: var(--ink);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--focus);
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* Chart series: all five reach 3:1 on surface in both themes (checked in the token test). */
+  --color-chart-1: var(--accent);
+  --color-chart-2: var(--success);
+  --color-chart-3: var(--warning);
+  --color-chart-4: var(--danger);
+  --color-chart-5: var(--border-strong);
+
+  /* Bento additions shadcn lacks. */
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-accent-brand: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-tile-lilac: var(--tile-lilac);
+  --color-tile-mint: var(--tile-mint);
+  --color-tile-peach: var(--tile-peach);
+  --color-tile-sky: var(--tile-sky);
+  --color-tile-lemon: var(--tile-lemon);
+  --color-tile-rose: var(--tile-rose);
+  --color-on-tile: var(--on-tile);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  /* Radius scale: sm 8, md 16, lg 20, xl 28, pill. 2xl and 3xl fold into xl, 4xl is the pill. */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-xl);
+  --radius-3xl: var(--radius-xl);
+  --radius-4xl: var(--radius-pill);
+  --radius-pill: var(--radius-pill);
+
+  /* Tiles and cards carry no shadow; only things that float get shadow-pop. */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: var(--shadow-pop);
+  --shadow-lg: var(--shadow-pop);
+  --shadow-xl: var(--shadow-pop);
+  --shadow-2xl: var(--shadow-pop);
+  --shadow-pop: var(--shadow-pop);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
@@ -127,13 +115,45 @@
   html {
     @apply font-sans;
   }
+  /* One focus indicator for every interactive element: 3px, 2px offset, 3:1 on surface and bg. */
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Touch targets: grow the hit area of small controls to tap-min on coarse pointers.
+   The host element needs position: relative (buttons have it). */
+@utility tap-target {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--tap-min));
+      height: max(100%, var(--tap-min));
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Themed, thin scrollbars (Firefox + WebKit/Chromium) */
 @layer base {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-color: var(--border-strong) transparent;
   }
   ::-webkit-scrollbar {
     width: 8px;
@@ -143,63 +163,99 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: var(--border-strong);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--muted-foreground);
+    background: var(--muted);
   }
   ::-webkit-scrollbar-corner {
     background: transparent;
   }
 }
+
 /* FullCalendar theme integration */
 .sh-calendar .fc {
   --fc-border-color: var(--border);
   --fc-page-bg-color: transparent;
-  --fc-neutral-bg-color: var(--muted);
-  --fc-today-bg-color: color-mix(in oklch, var(--primary) 8%, transparent);
-  --fc-button-bg-color: var(--secondary);
-  --fc-button-text-color: var(--secondary-foreground);
-  --fc-button-border-color: var(--border);
-  --fc-button-hover-bg-color: var(--accent);
-  --fc-button-hover-border-color: var(--border);
-  --fc-button-active-bg-color: var(--primary);
-  --fc-button-active-border-color: var(--primary);
+  --fc-neutral-bg-color: var(--surface-2);
+  --fc-today-bg-color: var(--accent-soft);
+  --fc-button-bg-color: var(--accent-soft);
+  --fc-button-text-color: var(--ink);
+  --fc-button-border-color: transparent;
+  --fc-button-hover-bg-color: var(--surface-2);
+  --fc-button-hover-border-color: transparent;
+  --fc-button-active-bg-color: var(--inverse);
+  --fc-button-active-border-color: var(--inverse);
   --fc-event-border-color: transparent;
+  --fc-event-text-color: var(--on-tile);
+  --fc-list-event-hover-bg-color: var(--surface-2);
+  --fc-more-link-bg-color: var(--surface-2);
   font-size: 0.85rem;
 }
 .sh-calendar .fc .fc-button {
-  border-radius: var(--radius-md, 0.375rem);
-  padding: 0.3rem 0.65rem;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-4);
   font-size: 0.8rem;
+  font-weight: 700;
   text-transform: none;
   box-shadow: none;
 }
-.sh-calendar .fc .fc-button-primary:not(:disabled).fc-button-active {
-  color: var(--primary-foreground);
+.sh-calendar .fc .fc-button-primary:not(:disabled).fc-button-active,
+.sh-calendar .fc .fc-button-primary:not(:disabled):active {
+  color: var(--on-inverse);
 }
 .sh-calendar .fc .fc-toolbar-title {
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 .sh-calendar .fc .fc-event {
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 0.75rem;
 }
 .sh-calendar .fc-daygrid-day:hover {
-  background: color-mix(in oklch, var(--accent) 40%, transparent);
+  background: var(--accent-soft);
   cursor: pointer;
 }
-.sh-event-exam { background: oklch(0.577 0.245 27.325); color: #fff; }
-.sh-event-deadline { background: oklch(0.769 0.188 70.08); color: #1c1400; }
-.sh-event-lecture { background: oklch(0.685 0.169 237.323); color: #fff; }
-.sh-event-other { background: oklch(0.606 0.25 292.717); color: #fff; }
-.sh-event-assignment { background: color-mix(in oklch, oklch(0.769 0.188 70.08) 30%, var(--background)); color: var(--foreground); border: 1px dashed oklch(0.769 0.188 70.08); }
-.sh-event-plan { background: color-mix(in oklch, oklch(0.696 0.17 162.48) 25%, var(--background)); color: var(--foreground); border: 1px dashed oklch(0.696 0.17 162.48); }
-.sh-event-plan-done { opacity: 0.5; text-decoration: line-through; }
-.sh-event-absence { background: color-mix(in oklch, var(--muted-foreground) 25%, transparent); }
+/* Event colours follow the Bento meanings; all text is on-tile (>= 4.5:1 on every pastel). */
+.sh-event-exam {
+  background: var(--tile-peach);
+  color: var(--on-tile);
+}
+.sh-event-deadline {
+  background: var(--tile-lemon);
+  color: var(--on-tile);
+}
+.sh-event-lecture {
+  background: var(--tile-sky);
+  color: var(--on-tile);
+}
+.sh-event-other {
+  background: var(--tile-lilac);
+  color: var(--on-tile);
+}
+.sh-event-assignment {
+  background: var(--tile-lemon);
+  color: var(--on-tile);
+  border: 2px dashed var(--on-tile);
+}
+.sh-event-plan {
+  background: var(--tile-mint);
+  color: var(--on-tile);
+  border: 2px dashed var(--on-tile);
+}
+.sh-event-plan-done {
+  text-decoration: line-through;
+  border-style: solid;
+}
+.sh-event-absence {
+  background: var(--surface-2);
+  color: var(--muted);
+}
 
 /* Interactive elements always get a pointer cursor */
 @layer base {
@@ -213,4 +269,21 @@
   input[type="file"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Sonner toasts: the Toast spec (inverse pill, shadow-pop). */
+[data-sonner-toast].cn-toast {
+  min-height: 54px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pop);
+  font: 700 14px/20px var(--font-sans);
+}
+[data-sonner-toaster] [data-sonner-toast] .cn-toast-action {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-1);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
 }
