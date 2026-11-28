@@ -106,7 +106,10 @@ export function registerJobHandler(name: string, handler: JobHandler): void {
 }
 
 /** Modules that register handlers on import; loaded lazily by the worker. */
-const HANDLER_MODULES: (() => Promise<unknown>)[] = [() => import("@/lib/knowledge/job-handlers")]
+const HANDLER_MODULES: (() => Promise<unknown>)[] = [
+  () => import("@/lib/knowledge/job-handlers"),
+  () => import("@/lib/grading/job-handlers"),
+]
 
 async function handlerFor(name: string): Promise<JobHandler | undefined> {
   if (!handlers.has(name)) {
