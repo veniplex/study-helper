@@ -969,3 +969,11 @@
   font: 500 13px/18px var(--font-sans);
   color: var(--muted);
 }
+
+/* Banner: the action drops below the text on narrow screens instead of squeezing it. */
+.bp-banner {
+  flex-wrap: wrap;
+}
+.bp-banner > .min-w-0 {
+  flex: 1 1 14rem;
+}

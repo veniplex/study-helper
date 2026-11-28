@@ -10,6 +10,8 @@ import { requireSession } from "@/lib/auth/session"
 import { logAudit } from "@/lib/audit"
 import { deleteFile } from "@/lib/storage"
 import { ownModule } from "@/lib/studies/access"
+import { collectStoragePaths } from "@/lib/studies/storage-paths"
+import { cancelReingest, enqueueReingest } from "@/lib/ingest/reingest"
 import {
   collectFolderSubtree,
   isDescendant,
@@ -224,7 +226,10 @@ export async function moveFolder(folderId: string, newParentId: string | null) {
     }
   }
   try {
-    await db.update(materialFolder).set({ parentId: newParentId }).where(eq(materialFolder.id, folderId))
+    await db
+      .update(materialFolder)
+      .set({ parentId: newParentId })
+      .where(eq(materialFolder.id, folderId))
   } catch {
     actionError("FOLDER_DUPLICATE")
   }
@@ -249,15 +254,27 @@ export async function deleteFolder(input: unknown) {
       .update(materialFolder)
       .set({ parentId: folder.parentId })
       .where(eq(materialFolder.parentId, folderId))
-    await db.update(material).set({ folderId: folder.parentId }).where(eq(material.folderId, folderId))
+    await db
+      .update(material)
+      .set({ folderId: folder.parentId })
+      .where(eq(material.folderId, folderId))
     await db.delete(materialFolder).where(eq(materialFolder.id, folderId))
   } else {
-    // Delete every material blob + row in the subtree, then the folder (the FK
-    // cascade removes descendant folders).
+    // Delete the rows of the subtree first (the FK cascade removes descendant folders and
+    // the chunks), and the stored files only after that succeeded: a failed delete must not
+    // leave rows pointing at files that are gone.
     const { materials } = await collectFolderSubtree(folderId)
-    for (const m of materials) {
-      if (m.storagePath) await deleteFile(m.storagePath)
-    }
+    const rows = materials.length
+      ? await db
+          .select({ storagePath: material.storagePath, textStoragePath: material.textStoragePath })
+          .from(material)
+          .where(
+            inArray(
+              material.id,
+              materials.map((m) => m.id)
+            )
+          )
+      : []
     if (materials.length > 0) {
       await db.delete(material).where(
         inArray(
@@ -267,6 +284,7 @@ export async function deleteFolder(input: unknown) {
       )
     }
     await db.delete(materialFolder).where(eq(materialFolder.id, folderId))
+    await deleteStoredFiles(collectStoragePaths(rows))
   }
 
   await logAudit({
@@ -321,10 +339,7 @@ export async function updateAnnotationNote(annotationId: string, note: string) {
     .update(materialAnnotation)
     .set({ note: clean })
     .where(
-      and(
-        eq(materialAnnotation.id, annotationId),
-        eq(materialAnnotation.userId, session.user.id)
-      )
+      and(eq(materialAnnotation.id, annotationId), eq(materialAnnotation.userId, session.user.id))
     )
   return { ok: true as const }
 }
@@ -334,18 +349,33 @@ export async function deleteAnnotation(annotationId: string) {
   await db
     .delete(materialAnnotation)
     .where(
-      and(
-        eq(materialAnnotation.id, annotationId),
-        eq(materialAnnotation.userId, session.user.id)
-      )
+      and(eq(materialAnnotation.id, annotationId), eq(materialAnnotation.userId, session.user.id))
     )
   return { ok: true as const }
 }
 
-/** Deletes one owned material: its blob, its row, and an audit entry. */
+/**
+ * Removes stored objects after their rows are gone. A file that is already missing or a
+ * storage hiccup is logged and skipped: the learner's delete has happened, and the
+ * orphan cleanup sweeps whatever is left.
+ */
+async function deleteStoredFiles(paths: string[]): Promise<void> {
+  for (const path of new Set(paths)) {
+    try {
+      await deleteFile(path)
+    } catch (error) {
+      console.warn("[materials] could not delete stored file", path, error)
+    }
+  }
+}
+
+/**
+ * Deletes one owned material: its row first, then the original file, the extracted-text
+ * file and the structured-extraction sidecar, and an audit entry.
+ */
 async function removeMaterial(row: typeof material.$inferSelect, userId: string): Promise<void> {
-  if (row.storagePath) await deleteFile(row.storagePath)
   await db.delete(material).where(eq(material.id, row.id))
+  await deleteStoredFiles(collectStoragePaths([row]))
   // Note: file deletions cannot be undone — the audit undo restores the DB row
   // (links fully; file materials keep metadata but the blob is gone).
   await logAudit({
@@ -380,4 +410,26 @@ export async function deleteMaterials(input: unknown) {
   }
   revalidatePath("/", "layout")
   return { ok: true as const, count: rows.length }
+}
+
+// ---- Page and slide references (re-indexing of 1.x materials) --------------------
+
+/**
+ * Re-reads this course's older materials so their sources can point to the exact page or
+ * slide. Joins a running update instead of starting a second one. Nothing starts this
+ * automatically; the knowledge pipeline triggers it itself when a topic map needs it.
+ */
+export async function startReferenceUpdate(moduleId: string) {
+  const session = await requireSession()
+  await ownModule(moduleId, session.user.id)
+  const { jobId, joined } = await enqueueReingest({ userId: session.user.id, moduleId })
+  revalidatePath("/", "layout")
+  return { ok: true as const, jobId, joined }
+}
+
+export async function cancelReferenceUpdate(jobId: string) {
+  const session = await requireSession()
+  const ok = await cancelReingest(session.user.id, jobId)
+  revalidatePath("/", "layout")
+  return { ok }
 }

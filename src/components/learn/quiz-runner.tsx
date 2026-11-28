@@ -273,7 +273,7 @@ export function QuizRunner({
 
         <div className="flex flex-col gap-3">
           {hasMistakes ? (
-            <Link href={`${deckLinkBase ?? ""}/quizzes/${quizId}?run=1&wrong=1`} className={primary}>
+            <Link href={`${deckLinkBase ?? ""}/quizzes/${quizId}/run?wrong=1`} className={primary}>
               {tr("retry")}
             </Link>
           ) : (

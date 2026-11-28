@@ -869,7 +869,7 @@
   },
   "materials": {
     "title": "Materialien",
-    "empty": "Noch keine Materialien. Lade Dateien hoch oder füge Links hinzu.",
+    "empty": "Noch keine Materialien. Zieh oben Dateien hinein oder füge einen Link hinzu.",
     "emptyNoModules": "Lege zuerst ein Modul an, um Materialien hochzuladen.",
     "upload": "Datei hochladen",
     "addLink": "Link hinzufügen",
@@ -898,14 +898,28 @@
       "fileMissingHint": "Der Eintrag existiert, aber die Datei fehlt auf dem Server (z. B. durch ein früheres Redeploy ohne persistentes Upload-Volume verloren). Bitte lade die Datei neu hoch.",
       "processingTitle": "Dokument wird verarbeitet",
       "processingHint": "Chat und Suche sind verfügbar, sobald die Verarbeitung abgeschlossen ist.",
-      "processingFailedTitle": "Verarbeitung fehlgeschlagen"
+      "processingFailedTitle": "Verarbeitung fehlgeschlagen",
+      "back": "Zurück zu den Materialien",
+      "cited": "Zitierte Stelle: {place}",
+      "citedNoPreview": "Diese Datei hat keine Vorschau. Lade sie herunter und geh zu {place}.",
+      "citedOutOfRange": "Die Datei hat kein {place}. Es wird der Anfang gezeigt.",
+      "loadFailed": "Das Dokument konnte nicht angezeigt werden."
     },
     "annotator": {
       "hint": "Auf der Seite ziehen zum Markieren; Markierung anklicken für Notiz oder Löschen.",
       "notePlaceholder": "Notiz zu dieser Markierung …",
       "fileMissing": "Die Datei fehlt auf dem Server — vermutlich ging sie bei einem früheren Redeploy verloren. Bitte lade sie neu hoch.",
       "explain": "Erklären",
-      "explainEmpty": "In der Markierung wurde kein Text gefunden."
+      "explainEmpty": "In der Markierung wurde kein Text gefunden.",
+      "noteLabel": "Notiz",
+      "colorLabel": "Markerfarbe",
+      "sheetTitle": "Markierung",
+      "colors": {
+        "yellow": "Gelber Marker",
+        "green": "Grüner Marker",
+        "red": "Roter Marker",
+        "blue": "Blauer Marker"
+      }
     },
     "stats": {
       "files": "{count, plural, =1 {# Datei} other {# Dateien}}",
@@ -916,7 +930,7 @@
     "newSubfolder": "Neuer Unterordner",
     "moveTo": "Verschieben nach …",
     "move": "Verschieben",
-    "selectedCount": "{count, plural, =1 {1 ausgewählt} other {# ausgewählt}}",
+    "selectedCount": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
     "deleteSelected": "Löschen",
     "clearSelection": "Auswahl aufheben",
     "upOneLevel": "Eine Ebene nach oben",
@@ -930,21 +944,91 @@
     "chooseFiles": "Dateien wählen",
     "chooseFolder": "Ordner wählen",
     "processing": {
-      "pending": "Wartet",
-      "extracting": "Extrahiert",
-      "embedding": "Indexiert",
-      "summarizing": "Fasst zusammen",
-      "failed": "Verarbeitung fehlgeschlagen",
-      "skipped": "Nicht verarbeitet",
+      "pending": "Hochgeladen",
+      "extracting": "Wird gelesen",
+      "embedding": "Wird indexiert",
+      "summarizing": "Wird zusammengefasst",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Kein Text gefunden",
       "skippedHint": "Aus dieser Datei konnte kein Text gewonnen werden.",
-      "retry": "Neu verarbeiten"
+      "retry": "Nochmal versuchen"
     },
-    "notIndexedHint": "Die KI-Suche ist noch nicht eingerichtet.",
+    "notIndexedHint": "Es ist kein Embedding-Modell eingerichtet. Dateien werden gespeichert, können aber noch keine Quellen sein. Bitte deine Administration, eines einzurichten.",
     "uploadRateLimited": "Zu viele Uploads in kurzer Zeit — bitte kurz warten.",
     "uploadNetworkError": "Netzwerkfehler beim Upload — Verbindung prüfen und erneut versuchen.",
     "uploadServerError": "{name}: Serverfehler beim Speichern. Prüfe im Admin-Bereich, ob der Datei-Speicher beschreibbar ist.",
     "askDocument": "Im Chat fragen",
-    "askDocumentProcessing": "Dokument wird noch verarbeitet"
+    "askDocumentProcessing": "Dokument wird noch verarbeitet",
+    "dropzone": {
+      "text": "Zieh PDFs, Folien, Aufnahmen oder ganze Ordner hierher. Zip-Dateien werden entpackt.",
+      "button": "Dateien wählen",
+      "folder": "Ordner wählen"
+    },
+    "uploadProgress": "Lädt hoch: {done} von {total}",
+    "uploadLabel": "Fortschritt des Hochladens",
+    "search": {
+      "label": "Materialien durchsuchen",
+      "placeholder": "Nach Namen suchen",
+      "results": "{count, plural, =0 {Keine Treffer} one {# Treffer} other {# Treffer}}",
+      "none": "Zu dieser Suche passt nichts."
+    },
+    "kind": {
+      "link": "Link",
+      "pdf": "PDF",
+      "slides": "Folien",
+      "audio": "Audio",
+      "video": "Video",
+      "image": "Bild",
+      "archive": "Archiv",
+      "code": "Code",
+      "sheet": "Tabelle",
+      "document": "Dokument"
+    },
+    "status": {
+      "pending": "Hochgeladen",
+      "extracting": "Wird gelesen",
+      "embedding": "Wird indexiert",
+      "summarizing": "Wird zusammengefasst",
+      "ready": "Bereit",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Kein Text gefunden"
+    },
+    "statusHint": {
+      "pending": "Wartet darauf, gelesen zu werden.",
+      "extracting": "Liest Text, Seiten und Folien.",
+      "embedding": "Bereitet den Inhalt so vor, dass er sich finden lässt.",
+      "summarizing": "Schreibt eine kurze Zusammenfassung jedes Abschnitts.",
+      "skipped": "Aus dieser Datei konnte kein Text gelesen werden, deshalb kann sie keine Quelle sein."
+    },
+    "failedReason": "Grund: {reason}",
+    "failedNoReason": "Es wurde kein Grund gemeldet.",
+    "retry": "Nochmal versuchen",
+    "select": "{name} auswählen",
+    "moveSheet": "Verschieben nach",
+    "moveHere": "Hierher verschieben",
+    "folderHint": "{files, plural, one {# Datei} other {# Dateien}} · {subfolders, plural, one {# Ordner} other {# Ordner}} · {size}",
+    "deleteConsequence": "Die Datei, ihr Text und ihre Suchdaten werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "deleteFolderConsequence": "Der Ordner mit allem darin wird gelöscht. Das lässt sich nicht rückgängig machen.",
+    "deleteSelectionConsequence": "Die ausgewählten Dateien werden samt Text und Suchdaten gelöscht. Das lässt sich nicht rückgängig machen.",
+    "refs": {
+      "title": "Nach einem Update können Quellen auf die genaue Seite zeigen.",
+      "text": "{count, plural, one {# Datei wurde} other {# Dateien wurden}} hinzugefügt, bevor Seiten und Folien erfasst wurden. Das Update liest sie noch einmal. Nichts geht verloren.",
+      "action": "Verweise aktualisieren",
+      "panelTitle": "Verweise werden aktualisiert",
+      "started": "Update gestartet."
+    },
+    "next": {
+      "titleBuild": "Material hinzugefügt.",
+      "titleUpdate": "Material hinzugefügt.",
+      "buildText": "Baue die Themenkarte auf, damit die App weiß, was daraus zu lernen ist.",
+      "updateText": "Aktualisiere die Themenkarte, damit das neue Material zählt. Deine Änderungen an Themen bleiben erhalten.",
+      "build": "Themenkarte aufbauen",
+      "update": "Themenkarte aktualisieren",
+      "reading": "Dein Material wird noch gelesen. Die Themenkarte kannst du aufbauen, sobald das fertig ist.",
+      "failed": "Die Themenkarte konnte nicht gestartet werden."
+    },
+    "notIndexedTitle": "Die Suche in deinem Material ist aus.",
+    "breadcrumbLabel": "Ordnerpfad"
   },
   "search": {
     "modules": "Module",
@@ -1699,7 +1783,8 @@
     "thesisPlanner": "Thesis-Planer",
     "moreTools": "Weitere Werkzeuge",
     "comingSoon": "In Arbeit",
-    "label": "Bereiche des Kurses"
+    "label": "Bereiche des Kurses",
+    "topics": "Themen"
   },
   "errorPages": {
     "boundary": {
@@ -2207,5 +2292,201 @@
       "goalLabel": "Wochenziel: {done} von {goal}",
       "goal": "{done} von {goal} Wochenziel"
     }
+  },
+  "jobs": {
+    "panelLabel": "Fortschritt",
+    "topicsLabel": "Themen in diesem Durchlauf",
+    "cancel": "Abbrechen",
+    "polling": "Die Live-Verbindung ist weg. Ich frage alle paar Sekunden neu ab.",
+    "stage": {
+      "queued": "Wartet auf den Start",
+      "reindexing": "Liest deine Dateien noch einmal",
+      "waiting_for_reindex": "Liest deine Folien und Dokumente noch einmal ({materials, plural, one {# Datei} other {# Dateien}} offen)",
+      "detecting_profile": "Schaut, um was für einen Kurs es geht",
+      "building_topic_map": "Ordnet die Themen",
+      "extracting_elements": "Sammelt Wissenselemente",
+      "extracting_elements_topic": "Sammelt Wissenselemente für {topic}: {index} von {of}",
+      "checking_sources": "Prüft die Quellen",
+      "paused_budget": "Pausiert, KI-Budget erreicht",
+      "done": "Fertig",
+      "reindex_materials": "Aktualisiert Seiten- und Folienverweise",
+      "working": "Arbeitet"
+    },
+    "topicState": {
+      "pending": "wartet",
+      "done": "fertig",
+      "doneCount": "{count, plural, one {# Element} other {# Elemente}}",
+      "skipped": "unverändert",
+      "failed": "konnte nicht abgeschlossen werden"
+    },
+    "paused": {
+      "title": "KI-Budget erreicht. Nichts geht verloren.",
+      "text": "Was fertig ist, ist gespeichert. Mach weiter, sobald dein Budget es zulässt.",
+      "resume": "Fortsetzen"
+    },
+    "failed": {
+      "title": "Das ist nicht fertig geworden.",
+      "reason": "Grund: {reason}",
+      "noReason": "Es wurde kein Grund gemeldet.",
+      "kept": "Fertige Teile bleiben erhalten.",
+      "retry": "Nochmal versuchen"
+    },
+    "canceled": {
+      "title": "Angehalten.",
+      "text": "Was fertig war, bleibt erhalten.",
+      "restart": "Neu starten"
+    },
+    "completed": {
+      "title": "Fertig.",
+      "text": "Die Ergebnisse stehen auf dieser Seite.",
+      "notes": "Hinweise"
+    }
+  },
+  "topics": {
+    "listLabel": "Themen dieses Kurses",
+    "undo": "Rückgängig",
+    "dragHandle": "{name} verschieben. Mit der Leertaste aufnehmen, mit den Pfeiltasten bewegen.",
+    "moveUp": "{name} nach oben",
+    "moveDown": "{name} nach unten",
+    "actionsFor": "Aktionen für {name}",
+    "elementCount": "{count, plural, =0 {Noch keine Elemente} one {# Element} other {# Elemente}}",
+    "minutes": "etwa {count} Min.",
+    "after": "danach: {names}",
+    "state": {
+      "new": "Nicht begonnen",
+      "weak": "Schwach",
+      "shaky": "Wackelig",
+      "solid": "Sicher"
+    },
+    "badge": {
+      "thin": "Braucht mehr Material",
+      "notRelevant": "Nicht prüfungsrelevant",
+      "edited": "Bearbeitet"
+    },
+    "menu": {
+      "edit": "Umbenennen oder Zusammenfassung ändern",
+      "notRelevant": "Nicht prüfungsrelevant",
+      "relevantAgain": "Wieder relevant",
+      "merge": "In anderes Thema zusammenführen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten"
+    },
+    "edit": {
+      "title": "Thema bearbeiten",
+      "titleLabel": "Name",
+      "summaryLabel": "Zusammenfassung",
+      "summaryHint": "Ein Neuaufbau behält, was du hier änderst.",
+      "save": "Speichern"
+    },
+    "merge": {
+      "title": "{name} zusammenführen",
+      "text": "Elemente und Quellen wandern in das gewählte Thema. Das lässt sich nicht rückgängig machen.",
+      "into": "Zusammenführen mit",
+      "choose": "Thema wählen",
+      "confirm": "Zusammenführen"
+    },
+    "delete": {
+      "consequence": "Die für dieses Thema erzeugten Elemente werden zurückgezogen. Dein Lernfortschritt wird nicht gelöscht. Direkt danach kannst du es rückgängig machen."
+    },
+    "saved": "Thema gespeichert.",
+    "moved": "Reihenfolge geändert.",
+    "markedNotRelevant": "{name} ist als nicht prüfungsrelevant markiert.",
+    "markedRelevant": "{name} zählt wieder.",
+    "merged": "{name} wurde zusammengeführt.",
+    "deleted": "{name} wurde gelöscht.",
+    "restored": "Thema wiederhergestellt. Baue seine Elemente neu auf, um erzeugte Inhalte zurückzuholen.",
+    "alreadyRunning": "Das läuft bereits.",
+    "errors": {
+      "generic": "Das hat nicht geklappt. Es wurde nichts geändert.",
+      "rateLimited": "Zu viele Anfragen. Versuch es in einer Minute noch einmal.",
+      "not_found": "Dieses Thema gibt es nicht mehr.",
+      "invalid_title": "Der Name darf nicht leer sein.",
+      "invalid_parent": "Dieses übergeordnete Thema ist nicht möglich.",
+      "invalid_target": "Wähle ein anderes Thema zum Zusammenführen.",
+      "invalid_position": "Diese Position ist nicht möglich.",
+      "conflict": "Die Themenkarte hat sich inzwischen geändert. Lade neu und versuche es noch einmal."
+    },
+    "hero": {
+      "eyebrow": "Kursbereitschaft",
+      "none": "Nicht gemessen",
+      "noneText": "Übe ein Thema, dann erscheint hier deine Bereitschaft.",
+      "summary": "{topics, plural, one {# Thema} other {# Themen}}",
+      "practise": "Schwächstes Thema üben",
+      "openTopics": "Mehr Material hinzufügen"
+    },
+    "stat": {
+      "eyebrow": "Themenkarte",
+      "thin": "{count, plural, =0 {Jedes Thema hat genug Material} one {# Thema braucht mehr Material} other {# Themen brauchen mehr Material}}",
+      "elements": "{count, plural, one {# Wissenselement} other {# Wissenselemente}}"
+    },
+    "title": "Themen",
+    "empty": {
+      "title": "Noch keine Themenkarte",
+      "text": "Die App liest dein Material, findet die Themen und sammelt zu jedem die Wissenselemente samt Quellen. Danach kannst du Themen umbenennen, sortieren, zusammenführen oder weglassen.",
+      "noMaterial": "Füge zuerst Material hinzu. Die Themenkarte entsteht aus deinen Folien, Skripten und Notizen.",
+      "processing": "{count, plural, one {# Datei wird} other {# Dateien werden}} noch gelesen. Danach kannst du die Karte aufbauen.",
+      "addMaterial": "Material hinzufügen"
+    },
+    "build": {
+      "action": "Themenkarte aufbauen",
+      "panelTitle": "Die Themenkarte entsteht"
+    },
+    "rebuild": {
+      "action": "Neu aufbauen",
+      "text": "Beim Neuaufbau wird dein Material noch einmal gelesen. Deine Änderungen an Themen bleiben erhalten."
+    },
+    "noModel": {
+      "title": "Für Themenkarten braucht es ein KI-Modell.",
+      "adminText": "Verbinde ein Modell in den KI-Einstellungen. Alles andere funktioniert auch ohne.",
+      "adminAction": "KI-Einstellungen",
+      "userText": "Bitte deine Administration, eines zu verbinden. Alles andere funktioniert auch ohne."
+    },
+    "budget": {
+      "title": "KI-Budget erreicht.",
+      "text": "Es wurde nichts gestartet. Versuch es erneut, sobald dein Budget es zulässt."
+    },
+    "detail": {
+      "back": "Alle Themen",
+      "readiness": "Themenbereitschaft",
+      "notMeasured": "Nicht gemessen",
+      "elementsHeading": "Wissenselemente",
+      "noElementsTitle": "Noch keine Wissenselemente",
+      "noElementsText": "Baue die Elemente dieses Themas neu auf, um sie aus deinem Material zu holen.",
+      "notVerified": "Nicht geprüft",
+      "notVerifiedHint": "Die Quellenprüfung ist für dieses Element nicht gelaufen. Prüfe es selbst an der Quelle.",
+      "sourcesLabel": "Quellen",
+      "noSources": "Keine Quelle gespeichert",
+      "thinTitle": "Für dieses Thema fehlt Material.",
+      "thinText": "Dein Material streift es nur kurz, deshalb wurde nichts erfunden. Füge ein Skript, Folien oder Notizen dazu hinzu und baue neu auf.",
+      "addMaterial": "Material hinzufügen",
+      "rebuildElements": "Elemente dieses Themas neu aufbauen",
+      "rebuildHint": "Liest die Quellen dieses Themas noch einmal. Deine Änderungen am Thema bleiben erhalten.",
+      "rebuildPanel": "Dieses Thema wird neu aufgebaut",
+      "after": "Zuerst lernen",
+      "summary": "Zusammenfassung",
+      "practiseHeading": "Dieses Thema üben",
+      "details": "{count, plural, one {# Quelle} other {# Quellen}}",
+      "elementCount": "{count, plural, one {# Element} other {# Elemente}}",
+      "unverifiedCount": "{count} nicht geprüft"
+    },
+    "knowledgeType": {
+      "fact": "Fakten",
+      "concept": "Konzepte",
+      "structure": "Strukturen",
+      "principle": "Prinzipien",
+      "procedure": "Verfahren",
+      "case": "Fälle",
+      "argument": "Argumente",
+      "production": "Etwas erstellen"
+    },
+    "locator": {
+      "page": "S. {start}",
+      "pages": "S. {start} bis {end}",
+      "slide": "Folie {start}",
+      "slides": "Folien {start} bis {end}",
+      "line": "Zeile {start}",
+      "lines": "Zeilen {start} bis {end}"
+    },
+    "openSource": "{name} bei {place} öffnen"
   }
 }

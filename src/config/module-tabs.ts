@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   FileText,
   LayoutList,
+  Network,
   Layers,
   MessageSquare,
   PenLine,
@@ -16,12 +17,15 @@ import type { GoalType, ModuleToolKey } from "@/db/schema/studies"
  * tree (with icons) and the ModuleTabs bar — keep route segments and
  * `moduleTabs.*` i18n keys in sync here only.
  */
+export type ModuleTabKey = ModuleToolKey | "topics"
+
 export const MODULE_TABS: readonly {
-  key: ModuleToolKey
+  key: ModuleTabKey
   segment: string
   icon: LucideIcon
 }[] = [
   { key: "overview", segment: "", icon: LayoutList },
+  { key: "topics", segment: "/topics", icon: Network },
   { key: "materials", segment: "/materials", icon: FileText },
   { key: "assignments", segment: "/assignments", icon: ClipboardCheck },
   { key: "decks", segment: "/decks", icon: Layers },
@@ -43,7 +47,7 @@ export const optionalToolKeys = [
   "paper",
 ] as const satisfies readonly ModuleToolKey[]
 
-const OPTIONAL_TOOL_SET: ReadonlySet<ModuleToolKey> = new Set(optionalToolKeys)
+const OPTIONAL_TOOL_SET: ReadonlySet<ModuleTabKey> = new Set<ModuleTabKey>(optionalToolKeys)
 
 /**
  * Maps a module's goal types to the optional tools they enable by default.
@@ -94,14 +98,14 @@ export function enabledTools(
 }
 
 /**
- * The tabs to render: overview/materials/plan are always shown, chat is shown
+ * The tabs to render: overview/topics/materials/plan are always shown, chat is shown
  * iff AI is available, and the optional tools are shown iff in `enabledTools`.
  */
 export function visibleModuleTabs(opts: { aiAvailable: boolean; enabledTools: ModuleToolKey[] }) {
-  const enabled = new Set(opts.enabledTools)
+  const enabled: ReadonlySet<ModuleTabKey> = new Set<ModuleTabKey>(opts.enabledTools)
   return MODULE_TABS.filter((tab) => {
     if (tab.key === "chat") return opts.aiAvailable
     if (OPTIONAL_TOOL_SET.has(tab.key)) return enabled.has(tab.key)
-    return true // overview, materials, plan
+    return true // overview, topics, materials, plan
   })
 }

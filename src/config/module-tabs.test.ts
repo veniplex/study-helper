@@ -74,11 +74,12 @@ describe("enabledTools (matrix ⊕ overrides)", () => {
 })
 
 describe("visibleModuleTabs", () => {
-  it("always shows overview, materials and plan", () => {
+  it("always shows overview, topics, materials and plan, topics right after the overview", () => {
     const keys = visibleModuleTabs({ aiAvailable: false, enabledTools: [] }).map((t) => t.key)
     expect(keys).toContain("overview")
     expect(keys).toContain("materials")
     expect(keys).toContain("plan")
+    expect(keys.indexOf("topics")).toBe(keys.indexOf("overview") + 1)
   })
 
   it("gates chat on AI availability", () => {

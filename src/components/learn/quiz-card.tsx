@@ -63,7 +63,7 @@ export function QuizCard({ quiz, basePath }: { quiz: QuizCardData; basePath: str
           </span>
         ) : (
           <Link
-            href={`${basePath}/quizzes/${quiz.id}?run=1`}
+            href={`${basePath}/quizzes/${quiz.id}/run`}
             className={cn(buttonVariants({ size: "sm" }), "w-full no-underline")}
           >
             <Play className="size-4" aria-hidden="true" />

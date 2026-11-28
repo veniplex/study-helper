@@ -12,8 +12,7 @@ import {
 import { explainSnippet } from "@/app/[locale]/(app)/ai/actions"
 import type { AnnotationColor, AnnotationRect } from "@/db/schema/materials"
 import { Markdown } from "@/components/ai/markdown"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
+import { Banner, Button, Sheet, Skeleton, TextField } from "@/components/bento"
 import { cn } from "@/lib/utils"
 
 export type PdfAnnotation = {
@@ -24,11 +23,12 @@ export type PdfAnnotation = {
   note: string | null
 }
 
+// Highlighter marker colours: fixed on purpose, they are ink on a page and not theme colours.
 const COLORS: Record<AnnotationColor, { fill: string; swatch: string }> = {
-  yellow: { fill: "rgba(250, 204, 21, 0.35)", swatch: "bg-yellow-400" },
-  green: { fill: "rgba(74, 222, 128, 0.35)", swatch: "bg-green-400" },
-  red: { fill: "rgba(248, 113, 113, 0.35)", swatch: "bg-red-400" },
-  blue: { fill: "rgba(96, 165, 250, 0.35)", swatch: "bg-blue-400" },
+  yellow: { fill: "rgba(250, 204, 21, 0.35)", swatch: "#facc15" },
+  green: { fill: "rgba(74, 222, 128, 0.35)", swatch: "#4ade80" },
+  red: { fill: "rgba(248, 113, 113, 0.35)", swatch: "#f87171" },
+  blue: { fill: "rgba(96, 165, 250, 0.35)", swatch: "#60a5fa" },
 }
 
 type PageInfo = { pageNumber: number; aspect: number }
@@ -42,12 +42,19 @@ export function PdfAnnotator({
   materialId,
   fileUrl,
   initialAnnotations,
+  citedPage = null,
+  citedLabel = null,
 }: {
   materialId: string
   fileUrl: string
   initialAnnotations: PdfAnnotation[]
+  /** The page a source points to (from the page or slide parameter): scrolled to and marked. */
+  citedPage?: number | null
+  /** The same place in words, for the notices ("slide 13"). */
+  citedLabel?: string | null
 }) {
   const t = useTranslations("materials.annotator")
+  const tViewer = useTranslations("materials.viewer")
   const tCommon = useTranslations("common")
   const [pages, setPages] = React.useState<PageInfo[]>([])
   const [error, setError] = React.useState<string | null>(null)
@@ -56,6 +63,19 @@ export function PdfAnnotator({
   const [selected, setSelected] = React.useState<PdfAnnotation | null>(null)
   const [note, setNote] = React.useState("")
   const pdfRef = React.useRef<unknown>(null)
+  const pageCount = pages.length
+  const citedInRange =
+    citedPage != null && citedPage >= 1 && citedPage <= pageCount ? citedPage : null
+
+  // Land on the cited page once the page frames exist. Their height is known from the
+  // aspect ratio, so the position does not move while the pages render lazily.
+  React.useEffect(() => {
+    if (citedInRange == null) return
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(`pdf-page-${citedInRange}`)?.scrollIntoView({ block: "start" })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [citedInRange])
 
   React.useEffect(() => {
     let cancelled = false
@@ -103,9 +123,7 @@ export function PdfAnnotator({
     setAnnotations((list) => [...list, temp])
     try {
       const result = await createAnnotation(materialId, { page, rect, color })
-      setAnnotations((list) =>
-        list.map((a) => (a.id === temp.id ? { ...a, id: result.id } : a))
-      )
+      setAnnotations((list) => list.map((a) => (a.id === temp.id ? { ...a, id: result.id } : a)))
     } catch (err) {
       setAnnotations((list) => list.filter((a) => a.id !== temp.id))
       toast.error(err instanceof Error ? err.message : String(err))
@@ -167,12 +185,7 @@ export function PdfAnnotator({
       const cx = (item.transform[4]! + (item.width ?? 0) / 2) / viewport.width
       const cy = 1 - item.transform[5]! / viewport.height
       const pad = 0.01
-      if (
-        cx >= r.x - pad &&
-        cx <= r.x + r.w + pad &&
-        cy >= r.y - pad &&
-        cy <= r.y + r.h + pad
-      ) {
+      if (cx >= r.x - pad && cx <= r.x + r.w + pad && cy >= r.y - pad && cy <= r.y + r.h + pad) {
         parts.push(item.str)
       }
     }
@@ -198,44 +211,104 @@ export function PdfAnnotator({
   }
 
   if (error) {
-    return <p className="text-destructive py-8 text-center text-sm">{error}</p>
+    return (
+      <Banner tone="danger" title={tViewer("loadFailed")}>
+        {error}
+      </Banner>
+    )
   }
   if (pages.length === 0) {
     return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <Loader2 className="text-muted-foreground size-6 animate-spin" />
+      <div className="flex flex-col gap-3" role="status" aria-label={tCommon("loading")}>
+        <Skeleton variant="tile" className="h-[60vh]" />
       </div>
     )
   }
 
-  return (
-    <div className="space-y-3">
+  const editor = (
+    <>
+      {explanation && (
+        <div className="max-h-60 overflow-y-auto rounded-md bg-surface-2 p-3 text-sm">
+          <Markdown>{explanation}</Markdown>
+        </div>
+      )}
+      <TextField
+        label={t("noteLabel")}
+        multiline
+        rows={3}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder={t("notePlaceholder")}
+        autoFocus
+      />
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-muted-foreground text-xs">{t("hint")}</span>
-        <span className="ml-auto flex items-center gap-1">
+        <Button variant="outline" size="sm" onClick={() => selected && void onDelete(selected.id)}>
+          <Trash2 aria-hidden="true" />
+          {tCommon("delete")}
+        </Button>
+        <Button variant="outline" size="sm" disabled={explaining} onClick={() => void onExplain()}>
+          {explaining ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Sparkles aria-hidden="true" />
+          )}
+          {t("explain")}
+        </Button>
+        <span className="ml-auto flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setSelected(null)}>
+            {tCommon("cancel")}
+          </Button>
+          <Button size="sm" onClick={() => void onSaveNote()}>
+            {tCommon("save")}
+          </Button>
+        </span>
+      </div>
+    </>
+  )
+
+  return (
+    <div className="flex flex-col gap-3">
+      {citedPage != null && (
+        <Banner
+          tone={citedInRange != null ? "info" : "warning"}
+          title={tViewer("cited", { place: citedLabel ?? String(citedPage) })}
+        >
+          {citedInRange == null
+            ? tViewer("citedOutOfRange", { place: citedLabel ?? String(citedPage) })
+            : null}
+        </Banner>
+      )}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface px-4 py-2">
+        <span className="bp-text-sm min-w-0 flex-1 text-muted-foreground">{t("hint")}</span>
+        <span className="flex items-center" role="group" aria-label={t("colorLabel")}>
           {(Object.keys(COLORS) as AnnotationColor[]).map((c) => (
             <button
               key={c}
               type="button"
-              aria-label={c}
+              aria-label={t(`colors.${c}`)}
               aria-pressed={color === c}
               onClick={() => setColor(c)}
-              className={cn(
-                "size-6 rounded-full border-2",
-                COLORS[c].swatch,
-                color === c ? "border-foreground" : "border-transparent"
-              )}
-            />
+              className="flex size-11 items-center justify-center rounded-full"
+            >
+              <span
+                className={cn(
+                  "size-6 rounded-full border-2",
+                  color === c ? "border-ink" : "border-transparent"
+                )}
+                style={{ backgroundColor: COLORS[c].swatch }}
+              />
+            </button>
           ))}
         </span>
       </div>
 
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         {pages.map((p) => (
           <PdfPage
             key={p.pageNumber}
             pdfRef={pdfRef}
             info={p}
+            cited={p.pageNumber === citedInRange}
             annotations={annotations.filter((a) => a.page === p.pageNumber)}
             onCreate={(rect) => void onCreate(p.pageNumber, rect)}
             onSelect={(a) => {
@@ -247,52 +320,13 @@ export function PdfAnnotator({
         ))}
       </div>
 
-      {selected && (
-        <div className="bg-background fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md space-y-2 rounded-lg border p-3 shadow-lg">
-          {explanation && (
-            <div className="max-h-60 overflow-y-auto rounded-md border p-2 text-sm">
-              <Markdown>{explanation}</Markdown>
-            </div>
-          )}
-          <Textarea
-            rows={2}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={t("notePlaceholder")}
-            autoFocus
-          />
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-destructive"
-              onClick={() => void onDelete(selected.id)}
-            >
-              <Trash2 className="size-4" />
-              <span className="sr-only">{tCommon("delete")}</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={explaining}
-              onClick={() => void onExplain()}
-            >
-              {explaining ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5" />
-              )}
-              {t("explain")}
-            </Button>
-            <Button variant="outline" size="sm" className="ml-auto" onClick={() => setSelected(null)}>
-              {tCommon("cancel")}
-            </Button>
-            <Button size="sm" onClick={() => void onSaveNote()}>
-              {tCommon("save")}
-            </Button>
-          </div>
-        </div>
-      )}
+      <Sheet
+        open={selected != null}
+        onOpenChange={(open) => !open && setSelected(null)}
+        title={t("sheetTitle")}
+      >
+        {editor}
+      </Sheet>
     </div>
   )
 }
@@ -300,12 +334,14 @@ export function PdfAnnotator({
 function PdfPage({
   pdfRef,
   info,
+  cited,
   annotations,
   onCreate,
   onSelect,
 }: {
   pdfRef: React.RefObject<unknown>
   info: PageInfo
+  cited: boolean
   annotations: PdfAnnotation[]
   onCreate: (rect: AnnotationRect) => void
   onSelect: (a: PdfAnnotation) => void
@@ -394,7 +430,13 @@ function PdfPage({
   return (
     <div
       ref={containerRef}
-      className="relative w-full cursor-crosshair touch-none overflow-hidden rounded-lg border bg-white"
+      id={`pdf-page-${info.pageNumber}`}
+      data-cited={cited || undefined}
+      aria-current={cited ? "location" : undefined}
+      className={cn(
+        "relative w-full scroll-mt-24 cursor-crosshair touch-none overflow-hidden rounded-lg bg-white",
+        cited ? "outline-4 outline-offset-2 outline-accent-brand" : "border border-border"
+      )}
       style={{ aspectRatio: `${1 / info.aspect}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -408,10 +450,7 @@ function PdfPage({
           data-annotation="true"
           title={a.note ?? undefined}
           onClick={() => onSelect(a)}
-          className={cn(
-            "absolute rounded-[2px]",
-            a.note && "ring-2 ring-foreground/30"
-          )}
+          className={cn("absolute rounded-[2px]", a.note && "ring-2 ring-foreground/30")}
           style={{
             left: `${a.rect.x * 100}%`,
             top: `${a.rect.y * 100}%`,

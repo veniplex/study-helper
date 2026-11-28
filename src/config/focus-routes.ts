@@ -8,8 +8,8 @@ const FOCUSED_ROUTES: readonly RegExp[] = [
   /^\/study(\/|$)/,
   // Studying a single deck
   /^\/studies\/[^/]+\/[^/]+\/decks\/[^/]+\/study(\/|$)/,
-  // Running a quiz
-  /^\/studies\/[^/]+\/[^/]+\/quizzes\/[^/]+(\/|$)/,
+  // Running a quiz: only the run, the quiz detail page keeps the course chrome
+  /^\/studies\/[^/]+\/[^/]+\/quizzes\/[^/]+\/run(\/|$)/,
   // Learning sessions and mock exams (routes arrive with their packages)
   /^\/session(\/|$)/,
   /^\/mock-exam(\/|$)/,

@@ -869,7 +869,7 @@
   },
   "materials": {
     "title": "Materials",
-    "empty": "No materials yet. Upload files or add links.",
+    "empty": "No materials yet. Drop files above or add a link.",
     "emptyNoModules": "Create a module first to upload materials.",
     "upload": "Upload file",
     "addLink": "Add link",
@@ -898,14 +898,28 @@
       "fileMissingHint": "The entry exists, but the file is missing on the server (e.g. lost in an earlier redeploy without a persistent upload volume). Please upload it again.",
       "processingTitle": "Document is being processed",
       "processingHint": "Chat and search become available once processing is complete.",
-      "processingFailedTitle": "Processing failed"
+      "processingFailedTitle": "Processing failed",
+      "back": "Back to materials",
+      "cited": "Cited place: {place}",
+      "citedNoPreview": "This file has no preview. Download it and go to {place}.",
+      "citedOutOfRange": "The file has no {place}. Showing the start.",
+      "loadFailed": "The document could not be shown."
     },
     "annotator": {
       "hint": "Drag on a page to highlight; click a highlight to add a note or delete it.",
       "notePlaceholder": "Note for this highlight …",
       "fileMissing": "The file is missing on the server — it was probably lost in an earlier redeploy. Please upload it again.",
       "explain": "Explain",
-      "explainEmpty": "No text found in the highlighted area."
+      "explainEmpty": "No text found in the highlighted area.",
+      "noteLabel": "Note",
+      "colorLabel": "Marker colour",
+      "sheetTitle": "Highlight",
+      "colors": {
+        "yellow": "Yellow marker",
+        "green": "Green marker",
+        "red": "Red marker",
+        "blue": "Blue marker"
+      }
     },
     "stats": {
       "files": "{count, plural, =1 {# file} other {# files}}",
@@ -916,7 +930,7 @@
     "newSubfolder": "New subfolder",
     "moveTo": "Move to …",
     "move": "Move",
-    "selectedCount": "{count, plural, =1 {1 selected} other {# selected}}",
+    "selectedCount": "{count, plural, one {# selected} other {# selected}}",
     "deleteSelected": "Delete",
     "clearSelection": "Clear",
     "upOneLevel": "Up one level",
@@ -930,21 +944,91 @@
     "chooseFiles": "Choose files",
     "chooseFolder": "Choose folder",
     "processing": {
-      "pending": "Queued",
-      "extracting": "Extracting",
+      "pending": "Uploaded",
+      "extracting": "Reading",
       "embedding": "Indexing",
-      "summarizing": "Summarizing",
-      "failed": "Processing failed",
-      "skipped": "Not processed",
+      "summarizing": "Summarising",
+      "failed": "Failed",
+      "skipped": "No text found",
       "skippedHint": "No text could be extracted from this file.",
-      "retry": "Process again"
+      "retry": "Try again"
     },
-    "notIndexedHint": "AI search isn't set up yet.",
+    "notIndexedHint": "No embedding model is configured. Files are stored, but they cannot become sources yet. Ask your admin to set one up.",
     "uploadRateLimited": "Too many uploads in a short time — please wait a moment.",
     "uploadNetworkError": "Network error during upload — check your connection and try again.",
     "uploadServerError": "{name}: Server error while saving. Check in the admin area whether file storage is writable.",
     "askDocument": "Ask in chat",
-    "askDocumentProcessing": "Document is still being processed"
+    "askDocumentProcessing": "Document is still being processed",
+    "dropzone": {
+      "text": "Drop PDFs, slides, recordings or whole folders here. Zip files are unpacked.",
+      "button": "Choose files",
+      "folder": "Choose folder"
+    },
+    "uploadProgress": "Uploading {done} of {total}",
+    "uploadLabel": "Upload progress",
+    "search": {
+      "label": "Search materials",
+      "placeholder": "Search by name",
+      "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "none": "Nothing matches this search."
+    },
+    "kind": {
+      "link": "Link",
+      "pdf": "PDF",
+      "slides": "Slides",
+      "audio": "Audio",
+      "video": "Video",
+      "image": "Image",
+      "archive": "Archive",
+      "code": "Code",
+      "sheet": "Spreadsheet",
+      "document": "Document"
+    },
+    "status": {
+      "pending": "Uploaded",
+      "extracting": "Reading",
+      "embedding": "Indexing",
+      "summarizing": "Summarising",
+      "ready": "Ready",
+      "failed": "Failed",
+      "skipped": "No text found"
+    },
+    "statusHint": {
+      "pending": "Waiting to be read.",
+      "extracting": "Reading the text, pages and slides.",
+      "embedding": "Preparing the content so it can be found.",
+      "summarizing": "Writing a short summary of each section.",
+      "skipped": "No text could be read from this file, so it cannot be a source."
+    },
+    "failedReason": "Reason: {reason}",
+    "failedNoReason": "No reason was reported.",
+    "retry": "Try again",
+    "select": "Select {name}",
+    "moveSheet": "Move to",
+    "moveHere": "Move here",
+    "folderHint": "{files, plural, one {# file} other {# files}} · {subfolders, plural, one {# folder} other {# folders}} · {size}",
+    "deleteConsequence": "The file, its text and its search data are deleted. This cannot be undone.",
+    "deleteFolderConsequence": "The folder with everything in it is deleted. This cannot be undone.",
+    "deleteSelectionConsequence": "The selected files are deleted with their text and search data. This cannot be undone.",
+    "refs": {
+      "title": "Sources can point to the exact page after an update.",
+      "text": "{count, plural, one {# file was} other {# files were}} added before pages and slides were recorded. Updating reads them again. Nothing is lost.",
+      "action": "Update references",
+      "panelTitle": "Updating references",
+      "started": "Update started."
+    },
+    "next": {
+      "titleBuild": "Material added.",
+      "titleUpdate": "Material added.",
+      "buildText": "Build the topic map so the app knows what to learn from it.",
+      "updateText": "Update the topic map so the new material counts. Your edits to topics are kept.",
+      "build": "Build topic map",
+      "update": "Update topic map",
+      "reading": "Still reading your material. You can build the topic map as soon as that is done.",
+      "failed": "The topic map could not be started."
+    },
+    "notIndexedTitle": "Search over your material is off.",
+    "breadcrumbLabel": "Folder path"
   },
   "search": {
     "modules": "Modules",
@@ -1699,7 +1783,8 @@
     "thesisPlanner": "Thesis planner",
     "moreTools": "More tools",
     "comingSoon": "Coming soon",
-    "label": "Course sections"
+    "label": "Course sections",
+    "topics": "Topics"
   },
   "errorPages": {
     "boundary": {
@@ -2207,5 +2292,201 @@
       "goalLabel": "Weekly goal: {done} of {goal}",
       "goal": "{done} of {goal} weekly goal"
     }
+  },
+  "jobs": {
+    "panelLabel": "Progress",
+    "topicsLabel": "Topics in this build",
+    "cancel": "Cancel",
+    "polling": "Live connection lost. Checking again every few seconds.",
+    "stage": {
+      "queued": "Waiting to start",
+      "reindexing": "Reading your files again",
+      "waiting_for_reindex": "Reading your slides and documents again ({materials, plural, one {# file} other {# files}} left)",
+      "detecting_profile": "Looking at what kind of course this is",
+      "building_topic_map": "Mapping topics",
+      "extracting_elements": "Extracting knowledge elements",
+      "extracting_elements_topic": "Extracting knowledge elements for {topic}: {index} of {of}",
+      "checking_sources": "Checking sources",
+      "paused_budget": "Paused, AI budget reached",
+      "done": "Done",
+      "reindex_materials": "Updating page and slide references",
+      "working": "Working"
+    },
+    "topicState": {
+      "pending": "waiting",
+      "done": "done",
+      "doneCount": "{count, plural, one {# element} other {# elements}}",
+      "skipped": "unchanged",
+      "failed": "could not be finished"
+    },
+    "paused": {
+      "title": "AI budget reached. Nothing is lost.",
+      "text": "What is finished is saved. Continue when your budget allows it.",
+      "resume": "Resume"
+    },
+    "failed": {
+      "title": "This did not finish.",
+      "reason": "Reason: {reason}",
+      "noReason": "No reason was reported.",
+      "kept": "Finished parts are kept.",
+      "retry": "Try again"
+    },
+    "canceled": {
+      "title": "Stopped.",
+      "text": "What was finished is kept.",
+      "restart": "Start again"
+    },
+    "completed": {
+      "title": "Done.",
+      "text": "The results are on this page.",
+      "notes": "Notes"
+    }
+  },
+  "topics": {
+    "listLabel": "Topics of this course",
+    "undo": "Undo",
+    "dragHandle": "Reorder {name}. Press space to pick it up, arrow keys to move.",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "actionsFor": "Actions for {name}",
+    "elementCount": "{count, plural, =0 {No elements yet} one {# element} other {# elements}}",
+    "minutes": "about {count} min",
+    "after": "after: {names}",
+    "state": {
+      "new": "Not started",
+      "weak": "Weak",
+      "shaky": "Shaky",
+      "solid": "Solid"
+    },
+    "badge": {
+      "thin": "Needs more material",
+      "notRelevant": "Not relevant for my exam",
+      "edited": "Edited"
+    },
+    "menu": {
+      "edit": "Rename or edit summary",
+      "notRelevant": "Not relevant for my exam",
+      "relevantAgain": "Relevant again",
+      "merge": "Merge into another topic",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    },
+    "edit": {
+      "title": "Edit topic",
+      "titleLabel": "Name",
+      "summaryLabel": "Summary",
+      "summaryHint": "A rebuild keeps what you change here.",
+      "save": "Save"
+    },
+    "merge": {
+      "title": "Merge {name}",
+      "text": "Its elements and sources move into the topic you choose. This cannot be undone.",
+      "into": "Merge into",
+      "choose": "Choose a topic",
+      "confirm": "Merge"
+    },
+    "delete": {
+      "consequence": "Elements generated for this topic are retired. Your progress is not deleted. You can undo right after."
+    },
+    "saved": "Topic saved.",
+    "moved": "Order changed.",
+    "markedNotRelevant": "{name} is marked as not relevant for your exam.",
+    "markedRelevant": "{name} counts again.",
+    "merged": "{name} was merged.",
+    "deleted": "{name} was deleted.",
+    "restored": "Topic restored. Rebuild its elements to bring generated content back.",
+    "alreadyRunning": "This is already running.",
+    "errors": {
+      "generic": "That did not work. Nothing was changed.",
+      "rateLimited": "Too many requests. Try again in a minute.",
+      "not_found": "This topic no longer exists.",
+      "invalid_title": "The name cannot be empty.",
+      "invalid_parent": "That parent topic is not possible.",
+      "invalid_target": "Choose a different topic to merge into.",
+      "invalid_position": "That position is not possible.",
+      "conflict": "The topic map changed in the meantime. Reload and try again."
+    },
+    "hero": {
+      "eyebrow": "Course readiness",
+      "none": "Not measured",
+      "noneText": "Practise a topic and your readiness shows here.",
+      "summary": "{topics, plural, one {# topic} other {# topics}}",
+      "practise": "Practise weakest topic",
+      "openTopics": "Add more material"
+    },
+    "stat": {
+      "eyebrow": "Topic map",
+      "thin": "{count, plural, =0 {Every topic has enough material} one {# topic needs more material} other {# topics need more material}}",
+      "elements": "{count, plural, one {# knowledge element} other {# knowledge elements}}"
+    },
+    "title": "Topics",
+    "empty": {
+      "title": "No topic map yet",
+      "text": "The app reads your material, finds the topics, and collects the knowledge elements of each one with their sources. You can rename, reorder, merge or drop topics afterwards.",
+      "noMaterial": "Add material first. The topic map is built from your slides, scripts and notes.",
+      "processing": "{count, plural, one {# file is} other {# files are}} still being read. You can build the map when that is done.",
+      "addMaterial": "Add material"
+    },
+    "build": {
+      "action": "Build topic map",
+      "panelTitle": "Building the topic map"
+    },
+    "rebuild": {
+      "action": "Rebuild",
+      "text": "Rebuilding reads your material again. The changes you made to topics are kept."
+    },
+    "noModel": {
+      "title": "Topic maps need an AI model.",
+      "adminText": "Connect a model in the AI settings. Everything else keeps working without it.",
+      "adminAction": "AI settings",
+      "userText": "Ask your admin to connect one. Everything else keeps working without it."
+    },
+    "budget": {
+      "title": "AI budget reached.",
+      "text": "Nothing was started. Try again when your budget allows it."
+    },
+    "detail": {
+      "back": "All topics",
+      "readiness": "Topic readiness",
+      "notMeasured": "Not measured",
+      "elementsHeading": "Knowledge elements",
+      "noElementsTitle": "No knowledge elements yet",
+      "noElementsText": "Rebuild the elements of this topic to extract them from your material.",
+      "notVerified": "Not verified",
+      "notVerifiedHint": "The source check did not run for this element, so check it against the source.",
+      "sourcesLabel": "Sources",
+      "noSources": "No source recorded",
+      "thinTitle": "This topic needs more material.",
+      "thinText": "Your material covers it only briefly, so nothing was invented. Add a script, slides or notes about it and rebuild.",
+      "addMaterial": "Add material",
+      "rebuildElements": "Rebuild elements for this topic",
+      "rebuildHint": "Reads the sources of this topic again. Your edits to the topic are kept.",
+      "rebuildPanel": "Rebuilding this topic",
+      "after": "Learn first",
+      "summary": "Summary",
+      "practiseHeading": "Practise this topic",
+      "details": "{count, plural, one {# source} other {# sources}}",
+      "elementCount": "{count, plural, one {# element} other {# elements}}",
+      "unverifiedCount": "{count} not verified"
+    },
+    "knowledgeType": {
+      "fact": "Facts",
+      "concept": "Concepts",
+      "structure": "Structures",
+      "principle": "Principles",
+      "procedure": "Procedures",
+      "case": "Cases",
+      "argument": "Arguments",
+      "production": "Creating something"
+    },
+    "locator": {
+      "page": "p. {start}",
+      "pages": "pp. {start} to {end}",
+      "slide": "slide {start}",
+      "slides": "slides {start} to {end}",
+      "line": "line {start}",
+      "lines": "lines {start} to {end}"
+    },
+    "openSource": "Open {name} at {place}"
   }
 }

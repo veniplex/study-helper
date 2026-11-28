@@ -6,7 +6,10 @@ import { cn } from "@/lib/utils"
 
 /* Slider -------------------------------------------------------------------- */
 
-type SliderProps = Omit<React.ComponentProps<"input">, "type" | "className" | "value" | "defaultValue" | "onChange"> & {
+type SliderProps = Omit<
+  React.ComponentProps<"input">,
+  "type" | "className" | "value" | "defaultValue" | "onChange"
+> & {
   label: string
   /** Unit shown after the current value, for example "h". */
   unit?: string
@@ -64,6 +67,13 @@ type DropzoneProps = {
   children: React.ReactNode
   buttonLabel: string
   onFiles: (files: File[]) => void
+  /**
+   * Receives the raw DataTransfer of a drop instead of the flat file list, so a screen can
+   * read dropped folders. The drop is then not passed on to `onFiles` or to ancestors.
+   */
+  onDataTransfer?: (data: DataTransfer) => void
+  /** Extra buttons next to the main one, for example "Choose folder". */
+  actions?: React.ReactNode
   accept?: string
   multiple?: boolean
   disabled?: boolean
@@ -75,6 +85,8 @@ export function Dropzone({
   children,
   buttonLabel,
   onFiles,
+  onDataTransfer,
+  actions,
   accept,
   multiple = true,
   disabled,
@@ -101,18 +113,25 @@ export function Dropzone({
       onDrop={(e) => {
         e.preventDefault()
         setDragging(false)
-        if (!disabled) take(e.dataTransfer.files)
+        if (disabled) return
+        if (onDataTransfer) {
+          e.stopPropagation()
+          onDataTransfer(e.dataTransfer)
+        } else take(e.dataTransfer.files)
       }}
     >
       <span>{children}</span>
-      <button
-        type="button"
-        className="bp-btn bp-btn--sm bp-btn--tonal"
-        disabled={disabled}
-        onClick={() => inputRef.current?.click()}
-      >
-        {buttonLabel}
-      </button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button
+          type="button"
+          className="bp-btn bp-btn--sm bp-btn--tonal"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+        >
+          {buttonLabel}
+        </button>
+        {actions}
+      </div>
       <input
         ref={inputRef}
         type="file"

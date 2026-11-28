@@ -11,6 +11,8 @@ import { Tile, type TileTone } from "./layout"
 type SourcePillProps = React.ComponentProps<"a"> & {
   /** Use on a pastel tile (UnitFrame). */
   onTile?: boolean
+  /** Render a router Link instead of a plain anchor, so the locale prefix is kept. */
+  as?: React.ElementType
 }
 
 /**
@@ -18,12 +20,13 @@ type SourcePillProps = React.ComponentProps<"a"> & {
  * "Lecture 4 · slide 12". Required on every AI-generated answer, explanation and
  * grading comment; it opens the material at that page.
  */
-export function SourcePill({ onTile, className, children, ...props }: SourcePillProps) {
+export function SourcePill({ onTile, as, className, children, ...props }: SourcePillProps) {
+  const Comp: React.ElementType = as ?? "a"
   return (
-    <a className={cn("bp-source", onTile && "bp-source--on-tile", className)} {...props}>
+    <Comp className={cn("bp-source", onTile && "bp-source--on-tile", className)} {...props}>
       <FileText aria-hidden="true" width={14} height={14} strokeWidth={2} />
       {children}
-    </a>
+    </Comp>
   )
 }
 
@@ -94,7 +97,15 @@ type FlashcardProps = {
  * One recall item: question first, answer only after the learner commits. Before
  * reveal put a ConfidencePicker in children; after reveal a RatingBar.
  */
-export function Flashcard({ tags, question, answer, source, deeper, className, children }: FlashcardProps) {
+export function Flashcard({
+  tags,
+  question,
+  answer,
+  source,
+  deeper,
+  className,
+  children,
+}: FlashcardProps) {
   return (
     <article className={cn("bp-card", className)}>
       <div className="bp-card__tags">
@@ -205,7 +216,15 @@ type QuizOptionProps = Omit<React.ComponentProps<"button">, "children"> & {
  * One answer option of a multiple-choice question. Wrong answers get a dashed outline
  * as well as a colour, and every checked state carries a word.
  */
-export function QuizOption({ letter, children, state, stateLabel, className, type = "button", ...props }: QuizOptionProps) {
+export function QuizOption({
+  letter,
+  children,
+  state,
+  stateLabel,
+  className,
+  type = "button",
+  ...props
+}: QuizOptionProps) {
   return (
     <button
       type={type}
@@ -261,7 +280,17 @@ type UnitFrameProps = Omit<React.ComponentProps<"section">, "title"> & {
  * Fixed shell for AI-generated interactive units. Order: head, title, text, stage (the
  * children), source, action. The AI only fills the stage, with existing parts.
  */
-export function UnitFrame({ badge, step, title, text, source, action, className, children, ...props }: UnitFrameProps) {
+export function UnitFrame({
+  badge,
+  step,
+  title,
+  text,
+  source,
+  action,
+  className,
+  children,
+  ...props
+}: UnitFrameProps) {
   return (
     <section className={cn("bp-unit", className)} {...props}>
       <div className="bp-unit__head">

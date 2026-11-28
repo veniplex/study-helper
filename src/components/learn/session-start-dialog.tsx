@@ -61,7 +61,7 @@ export function SessionStartDialog({
     if (source === "cards" && deckId) {
       router.push(`${basePath}/decks/${deckId}/study?mode=${mode}&count=${count}`)
     } else if (source === "quiz" && quizId) {
-      router.push(`${basePath}/quizzes/${quizId}?run=1`)
+      router.push(`${basePath}/quizzes/${quizId}/run`)
     }
   }
 
