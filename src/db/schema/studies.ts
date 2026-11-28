@@ -10,6 +10,7 @@ import {
   index,
 } from "drizzle-orm/pg-core"
 import { relations } from "drizzle-orm"
+import type { CourseProfile, ExamFormat, ExamStyleProfile } from "@/lib/model"
 import { user } from "./auth"
 
 const id = () =>
@@ -68,7 +69,7 @@ export type GoalConfig = {
   /** exam/oral_exam: explicit consolidation window length in days (overrides
    * the derived clamp(round(0.25 × daysUntil), 3, 14)). */
   reviewDays?: number | null
-}
+} & ExamStyleProfile
 
 /**
  * Keys of the module workspace tools that can be force-shown or -hidden per
@@ -147,6 +148,10 @@ export const studyModule = pgTable(
       .notNull()
       .default({}),
     notes: text("notes"),
+    /** Course profile (concept section 3): detected by F04, editable. Null = not detected yet. */
+    profile: jsonb("profile").$type<CourseProfile>(),
+    /** Output language of generated content (BCP 47, e.g. "de"); null = language of the material. */
+    language: text("language"),
     sortOrder: integer("sort_order").notNull().default(0),
     ...timestamps,
   },
@@ -177,6 +182,10 @@ export const moduleGoal = pgTable(
     /** Exam date / submission deadline. */
     dueDate: date("due_date"),
     config: jsonb("config").$type<GoalConfig>().notNull().default({}),
+    /** Exam format (concept section 3); weights the practice modes the plan schedules. */
+    format: text("format").$type<ExamFormat>(),
+    /** Length of the exam sitting in minutes (mock exam time limit). */
+    durationMin: integer("duration_min"),
     sortOrder: integer("sort_order").notNull().default(0),
     ...timestamps,
   },

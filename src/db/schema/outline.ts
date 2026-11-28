@@ -8,6 +8,7 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core"
 import { relations } from "drizzle-orm"
+import type { TopicStatus } from "@/lib/model"
 import { user } from "./auth"
 import { studyModule } from "./studies"
 
@@ -69,6 +70,15 @@ export const outlineTopic = pgTable(
     /** Relative importance / share of the corpus (1–10). */
     weight: integer("weight").notNull().default(5),
     sortOrder: integer("sort_order").notNull().default(0),
+    /** Ids of topics (same module and version) to learn first (F02). */
+    prerequisites: jsonb("prerequisites").$type<string[]>().notNull().default([]),
+    /** F19 effort estimate in minutes per phase; null = not estimated yet.
+     *  Columns rather than json so the plan can SUM them per module in SQL. */
+    effortLearnMin: integer("effort_learn_min"),
+    effortConsolidateMin: integer("effort_consolidate_min"),
+    effortSimulateMin: integer("effort_simulate_min"),
+    /** `thin` = not enough material (F02 asks for more instead of inventing). */
+    status: text("status").$type<TopicStatus>().notNull().default("ok"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

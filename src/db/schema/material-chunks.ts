@@ -1,5 +1,14 @@
-import { type AnyPgColumn, customType, index, integer, pgTable, text } from "drizzle-orm/pg-core"
+import {
+  type AnyPgColumn,
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+} from "drizzle-orm/pg-core"
 import { relations, sql, type SQL } from "drizzle-orm"
+import type { ChunkLocator } from "@/lib/model"
 import { material } from "./materials"
 
 /**
@@ -47,6 +56,13 @@ export const materialChunk = pgTable(
      * retrieval). Improves retrieval precision on ambiguous chunks.
      */
     contextualHeader: text("contextual_header"),
+    /** Position in the material (page / slide / timestamp / line). Null for
+     *  summary rows and for leaf chunks made before 2.0. */
+    locator: jsonb("locator").$type<ChunkLocator>(),
+    /** Heading trail from the document root to this chunk ("Ch. 2", "2.1 …"). */
+    headingPath: jsonb("heading_path").$type<string[]>(),
+    /** Ids of `figure` rows shown in this chunk. */
+    figureIds: jsonb("figure_ids").$type<string[]>(),
     /** Full-text search vector over `content`, for hybrid (lexical + vector)
      *  search. Uses the 'german' config (stemming + stop words) — the app's
      *  content is mostly German; English tokens still index as exact matches,

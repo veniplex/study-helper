@@ -23,5 +23,8 @@ export const userPrefs = pgTable("user_prefs", {
   /** Preferred UI/notification locale (e.g. "de", "en"); null = app default.
    *  Read by the reminder job to localize push/email. */
   locale: text("locale"),
+  /** IANA time zone (e.g. "Europe/Berlin") for local dates (plan days, streaks);
+   *  null = server TZ. */
+  timeZone: text("time_zone"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })

@@ -88,6 +88,8 @@ export const reviewLog = pgTable(
   (t) => [
     index("review_log_cardId_idx").on(t.cardId),
     index("review_log_userId_idx").on(t.userId),
+    // Per-user review history by time (heatmaps, streaks, retention stats).
+    index("review_log_user_reviewed_idx").on(t.userId, t.reviewedAt),
   ]
 )
 
