@@ -127,6 +127,7 @@ describe("golden units", () => {
       expect(validateUnit(unit).ok).toBe(true)
       const h = renderPlayer(unit, {
         gradeOpenBlock: async (block) => fullMarks(block),
+        // eslint-disable-next-line @next/next/no-img-element
         renderFigure: (id, alt) => <img src={`/api/figures/${id}`} alt={alt} />,
       })
       const steps = await playUnit(h, unit)
@@ -205,6 +206,7 @@ describe("defensive rendering", () => {
 
   it("renders a supplied figure instead of the placeholder", () => {
     const unit = withBlocks([{ id: "f1", type: "figure", figure_id: "fig_1", alt: "A bar chart" }])
+    // eslint-disable-next-line @next/next/no-img-element
     const h = renderPlayer(unit, { renderFigure: (id, alt) => <img src={`/api/figures/${id}`} alt={alt} /> })
     expect(h.container.querySelector("img")?.getAttribute("alt")).toBe("A bar chart")
     expect(h.container.querySelector(".luf-figure__placeholder")).toBeNull()
@@ -261,13 +263,13 @@ describe("player behaviour", () => {
   })
 
   it("shows the follow-up action slot when finished", () => {
-    const h = renderPlayer(elasticityUnit, { finishedAction: <a href="/plan">Back to the plan</a> })
+    const h = renderPlayer(elasticityUnit, { finishedAction: <button type="button">Back to the plan</button> })
     click(primary(h.container))
     click(allByRole(byRole(h.container, "radiogroup"), "radio")[1]!)
     click(primary(h.container))
     click(primary(h.container))
     expect(visibleText(h.container)).toContain("Unit finished")
-    expect(h.container.querySelector('a[href="/plan"]')?.textContent).toBe("Back to the plan")
+    expect(byRole(h.container, "button", "Back to the plan")).toBeTruthy()
     expect(allByRole(h.container, "button", /^(Check|Next|Finish)$/)).toHaveLength(0)
   })
 })

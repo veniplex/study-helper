@@ -205,6 +205,31 @@ describe("every closed block type: answer, check, feedback", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order)
   })
 
+  it("Enter in a text field presses Check but never moves on or finishes the unit", () => {
+    const { block, unit } = sample("numeric")
+    const h = renderPlayer(around(block, unit))
+    const field = h.container.querySelector("input")!
+    setValue(field, "1")
+    press(field, "Enter")
+    expect(feedbackOf(h, block.id).getAttribute("data-verdict")).not.toBeNull()
+    expect(primaryLabel(h.container)).toBe("Finish")
+    press(field, "Enter")
+    expect(h.events.some((e) => e.type === "unit_finished")).toBe(false)
+    // Outside a field, Enter moves on.
+    press(h.container.querySelector(".luf-title")!, "Enter")
+    expect(h.events.some((e) => e.type === "unit_finished")).toBe(true)
+  })
+
+  it("Enter inside a multi-line answer is a line break, not Check", () => {
+    const open = { id: "o1", type: "short_answer", prompt: "Say it", rubric: [{ id: "r1", text: "Says it", points: 1 }] } as LufBlock
+    const h = renderPlayer(around(open, sample("numeric").unit))
+    const area = h.container.querySelector("textarea")!
+    setValue(area, "text")
+    press(area, "Enter")
+    expect(h.events.some((e) => e.type === "block_answered")).toBe(false)
+    expect(primaryLabel(h.container)).toBe("Check")
+  })
+
   it("numeric: unit in the label, decimal comma accepted, wrong value shows the error text", () => {
     const { block, unit } = sample("numeric")
     const h = renderPlayer(around(block, unit))
