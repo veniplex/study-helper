@@ -1841,7 +1841,9 @@
     "assignmentTitle": "📋 {title}",
     "assignmentBody": "{module} · {due}",
     "dailyPlanTitle": "📚 {appName}",
-    "dailyPlanBody": "{count, plural, one {Heute steht # Lerneinheit in deinem Lernplan.} other {Heute stehen # Lerneinheiten in deinem Lernplan.}}"
+    "dailyPlanBody": "{count, plural, one {Heute steht # Lerneinheit in deinem Lernplan.} other {Heute stehen # Lerneinheiten in deinem Lernplan.}}",
+    "dailyPlanBodyMinutes": "{count, plural, one {Heute steht # Lernblock in deinem Plan, insgesamt etwa {minutes} Min. mit Wiederholungen.} other {Heute stehen # Lernbl\u00f6cke in deinem Plan, insgesamt etwa {minutes} Min. mit Wiederholungen.}}",
+    "dailyPlanBodyQueue": "Heute sind Wiederholungen f\u00e4llig, etwa {minutes} Min."
   },
   "usage": {
     "features": {

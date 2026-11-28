@@ -10,10 +10,11 @@ import { decrypt } from "@/lib/crypto"
 import { gradeGoalResult } from "@/lib/grades"
 import { getModuleFinalGrade } from "@/lib/studies/grades-server"
 import { getModuleStats } from "@/lib/learning/stats-server"
-import { estimateQueueMinutes } from "@/lib/learning/queue-minutes"
+import { getTodayQueueSummary } from "@/lib/dashboard/today-plan"
 import {
   getCourseAssignments,
   getCourseDecks,
+  getDueCardsByCourse,
   getCourseMaterials,
   getCoursePlan,
   getCourseQuizzes,
@@ -81,11 +82,14 @@ async function StudyActions({ userId, moduleId, basePath }: Ctx) {
 
 /** One primary action: continue with due cards, else the next planned session. */
 async function HeroSection({ userId, moduleId, semesterId, basePath, today }: Ctx) {
-  const [decks, plan] = await Promise.all([
+  const [decks, plan, queue, dueByCourse] = await Promise.all([
     getCourseDecks(userId, moduleId),
     getCoursePlan(moduleId, semesterId, today),
+    getTodayQueueSummary(userId),
+    getDueCardsByCourse(userId, [moduleId]),
   ])
-  const due = decks.reduce((sum, d) => sum + d.due, 0)
+  // Due items of the course: memory states plus 1.x cards not migrated yet.
+  const due = dueByCourse.get(moduleId) ?? decks.reduce((sum, d) => sum + d.due, 0)
   const fullest = [...decks].sort((a, b) => b.due - a.due)[0]
   const startHref =
     due > 0 && fullest
@@ -96,7 +100,9 @@ async function HeroSection({ userId, moduleId, semesterId, basePath, today }: Ct
   return (
     <TodayHero
       namespace="studies.overview.hero"
-      minutes={estimateQueueMinutes({ dueCards: due, plannedMinutes: plan.todayMinutes })}
+      minutes={
+        (queue.courses.find((c) => c.moduleId === moduleId)?.minutes ?? 0) + (plan.concept ? 0 : plan.todayMinutes)
+      }
       dueCards={due}
       openSessions={plan.todayMinutes > 0 ? 1 : 0}
       startHref={startHref}

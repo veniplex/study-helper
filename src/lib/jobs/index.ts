@@ -111,7 +111,8 @@ export async function startClient(): Promise<PgBoss> {
   const tz = process.env.CRON_TZ || "UTC"
   await boss.schedule(QUEUE_SEND_REMINDERS, "*/5 * * * *", {}, { tz })
   await boss.schedule(QUEUE_POLL_BATCHES, "*/5 * * * *", {}, { tz })
-  await boss.schedule(QUEUE_DAILY_PLAN, "0 7 * * *", {}, { tz })
+  // Hourly: each user is reminded when THEIR local morning starts (reminder-time.ts).
+  await boss.schedule(QUEUE_DAILY_PLAN, "0 * * * *", {}, { tz })
   await boss.schedule(QUEUE_CHECK_UPDATES, "0 6 * * *", {}, { tz })
   return boss
 }

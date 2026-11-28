@@ -1,9 +1,14 @@
 import "server-only"
 import { cache } from "react"
-import { and, asc, count, eq, gte, inArray, lt, lte, or, ne } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, lt, lte, or, ne } from "drizzle-orm"
 import { db } from "@/db"
-import { assignment, deck, flashcard, planSession, semesterPlan, studyEvent } from "@/db/schema"
+import { assignment, planDay, planSession, semesterPlan, studyEvent } from "@/db/schema"
 import { expandOccurrences } from "@/lib/events/recurrence"
+import type { PlannedTask } from "@/lib/plan/backwards"
+import { minutesSinceMidnight } from "@/lib/plan/backwards-server"
+import { resolveZone } from "@/lib/practice/day"
+import { getDueCounts } from "@/lib/practice/stats"
+import { getUserTimeZone, getTodayQueueWithPlan } from "@/lib/today-server"
 import { addDaysToKey, dayKeyInZone, daysBetweenKeys } from "@/lib/today"
 import { getUserCourses } from "./courses"
 
@@ -15,6 +20,8 @@ export type TodaySession = {
   moduleId: string
   courseName: string
   semesterId: string
+  /** `backwards`: a calendar block of the backwards plan (its work is also in the Today queue). */
+  origin: "sessions" | "backwards"
   tasks: { id: string; title: string; done: boolean }[]
 }
 
@@ -26,6 +33,11 @@ export const getTodaySessions = cache(
       columns: { id: true },
     })
     if (plans.length === 0) return []
+    const [dayRow] = await db
+      .select({ tasks: planDay.tasks })
+      .from(planDay)
+      .where(and(eq(planDay.userId, userId), eq(planDay.date, today)))
+    const dayTasks = (dayRow?.tasks ?? []) as PlannedTask[]
     const rows = await db.query.planSession.findMany({
       where: and(
         inArray(
@@ -52,20 +64,65 @@ export const getTodaySessions = cache(
       moduleId: s.moduleId,
       courseName: s.module?.name ?? "",
       semesterId: s.semesterPlan.semesterId,
-      tasks: s.tasks,
+      origin: s.origin,
+      // A calendar block of the backwards plan has no plan_task rows: its tasks are
+      // that course's plan_day tasks of the day (the ones that name a topic).
+      tasks:
+        s.origin === "backwards"
+          ? dayTasks.filter((t) => t.moduleId === s.moduleId && t.title).map((t) => ({ id: t.id, title: t.title!, done: t.done }))
+          : s.tasks,
     }))
   }
 )
 
-/** Flashcards due now across all of the user's decks. Counted in SQL (decks can be huge). */
+/**
+ * Everything due now: memory states of the new model plus 1.x flashcards the
+ * migration has not copied yet (no overlap). Counted in SQL (decks can be huge).
+ */
 export const getDueCardCount = cache(async (userId: string): Promise<number> => {
-  const rows = await db
-    .select({ value: count() })
-    .from(flashcard)
-    .innerJoin(deck, eq(flashcard.deckId, deck.id))
-    .where(and(eq(deck.userId, userId), lte(flashcard.due, new Date())))
-  return rows[0]?.value ?? 0
+  return (await getDueCounts(userId)).dueNow
 })
+
+export type TodayQueueSummary = {
+  /** Minutes of the whole queue (reviews, new material, legacy cards), from real durations. */
+  minutes: number
+  entries: number
+  reviews: number
+  newItems: number
+  /** Per course, nearest exam first. */
+  courses: { moduleId: string | null; minutes: number; entries: number; examDate: string | null; daysToExam: number | null }[]
+  /** When to start: the next open planned block of today (local "HH:mm"), else null. */
+  startTarget: { time: string; moduleId: string } | null
+}
+
+/**
+ * The Today queue as the dashboard needs it: minutes from the queue's own
+ * duration estimates (replacing the 20-seconds-per-card heuristic) and a start
+ * target from today's planned blocks.
+ */
+export async function getTodayQueueSummary(userId: string, opts: { now?: Date } = {}): Promise<TodayQueueSummary> {
+  const now = opts.now ?? new Date()
+  const queue = await getTodayQueueWithPlan(userId, { now })
+  const tz = resolveZone(await getUserTimeZone(userId))
+  const m = minutesSinceMidnight(now, tz)
+  const nowHm = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
+  const sessions = (await getTodaySessions(userId, queue.day)).filter((s) => !s.done)
+  const next = sessions.find((s) => s.startTime >= nowHm) ?? sessions[0] ?? null
+  return {
+    minutes: queue.totals.minutes,
+    entries: queue.totals.entries,
+    reviews: queue.totals.reviews,
+    newItems: queue.totals.new,
+    courses: queue.groups.map((g) => ({
+      moduleId: g.moduleId,
+      minutes: Math.ceil(g.seconds / 60),
+      entries: g.topics.reduce((sum, t) => sum + t.entries.length, 0),
+      examDate: g.examDate,
+      daysToExam: g.daysToExam,
+    })),
+    startTarget: next ? { time: next.startTime, moduleId: next.moduleId } : null,
+  }
+}
 
 export type TodayAssignment = {
   id: string

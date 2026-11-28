@@ -5,7 +5,6 @@ import { requireSession } from "@/lib/auth/session"
 import { isAiAvailable } from "@/lib/ai/registry"
 import { getStudyContext } from "@/lib/studies/context"
 import { getDashboardStats } from "@/lib/learning/stats-server"
-import { estimateQueueMinutes } from "@/lib/learning/queue-minutes"
 import { getUserCourses } from "@/lib/dashboard/courses"
 import { getUpcomingExams } from "@/lib/dashboard/exams"
 import { getCoursePreparedness, getPlanReadiness } from "@/lib/dashboard/readiness"
@@ -13,6 +12,7 @@ import {
   getDueAssignments,
   getDueCardCount,
   getPlanAttention,
+  getTodayQueueSummary,
   getTodayEvents,
   getTodaySessions,
 } from "@/lib/dashboard/today-plan"
@@ -44,15 +44,15 @@ function TileSkeleton({ span, className }: { span: 2 | 4; className?: string }) 
 
 /** The hero: minutes in today's queue and the one button that starts it. */
 async function HeroSection({ userId, today }: Day) {
-  const [dueCards, sessions] = await Promise.all([
+  const [dueCards, sessions, queue] = await Promise.all([
     getDueCardCount(userId),
     getTodaySessions(userId, today),
+    getTodayQueueSummary(userId),
   ])
   const open = sessions.filter((s) => !s.done)
-  const minutes = estimateQueueMinutes({
-    dueCards,
-    plannedMinutes: open.reduce((sum, s) => sum + s.durationMinutes, 0),
-  })
+  // The queue's own estimate (reviews, new material the plan scheduled) plus the open 1.x session blocks.
+  const minutes =
+    queue.minutes + open.filter((s) => s.origin === "sessions").reduce((sum, s) => sum + s.durationMinutes, 0)
   const first = open[0]
   const startHref = dueCards > 0 ? "/study/due" : first ? `/plan/${first.semesterId}` : null
   return (

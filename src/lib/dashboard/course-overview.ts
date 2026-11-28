@@ -1,17 +1,21 @@
 import "server-only"
-import { and, asc, count, eq, gte, inArray, isNotNull, lte, max, sql } from "drizzle-orm"
+import { and, asc, count, eq, gte, inArray, isNotNull, max, sql } from "drizzle-orm"
 import { db } from "@/db"
 import {
   assignment,
   deck,
   flashcard,
   material,
+  planDay,
   planSession,
   planTask,
   quiz,
   quizAttempt,
   semesterPlan,
 } from "@/db/schema"
+import type { PlannedTask } from "@/lib/plan/backwards"
+import { getUnifiedPlan } from "@/lib/plan/unified-server"
+import { getDueCounts } from "@/lib/practice/stats"
 
 /**
  * One loader per tile of a course overview, so the page can stream them separately and
@@ -122,6 +126,8 @@ export async function getCourseAssignments(
 }
 
 export type CoursePlanInfo = {
+  /** The course follows the backwards plan (knowledge elements), not the 1.x session plan. */
+  concept: boolean
   tasksDone: number
   tasksTotal: number
   /** Open sessions of this course today, in minutes. */
@@ -141,8 +147,13 @@ export async function getCoursePlan(
 ): Promise<CoursePlanInfo> {
   const plan = await db.query.semesterPlan.findFirst({
     where: eq(semesterPlan.semesterId, semesterId),
-    columns: { id: true },
+    columns: { id: true, userId: true },
   })
+  // Courses on the backwards plan keep their progress in plan_day, not in plan_task.
+  const dayRows = plan
+    ? await db.select({ date: planDay.date, tasks: planDay.tasks }).from(planDay).where(eq(planDay.userId, plan.userId))
+    : []
+  const conceptTasks = dayRows.flatMap((r) => (r.tasks as PlannedTask[]).filter((t) => t.moduleId === moduleId && t.type))
   const [tasks, sessions] = await Promise.all([
     db
       .select({ done: planTask.done, n: count() })
@@ -163,15 +174,20 @@ export async function getCoursePlan(
         })
       : Promise.resolve([]),
   ])
-  const done = tasks.find((t) => t.done)?.n ?? 0
-  const open = tasks.find((t) => !t.done)?.n ?? 0
+  const concept = conceptTasks.length > 0
+  const done = concept ? conceptTasks.filter((t) => t.done).length : (tasks.find((t) => t.done)?.n ?? 0)
+  const open = concept ? conceptTasks.filter((t) => !t.done).length : (tasks.find((t) => !t.done)?.n ?? 0)
   const next = sessions[0]
   return {
+    concept,
     tasksDone: done,
     tasksTotal: done + open,
-    todayMinutes: sessions
-      .filter((s) => s.date === today)
-      .reduce((sum, s) => sum + s.durationMinutes, 0),
+    todayMinutes: concept
+      ? dayRows
+          .filter((r) => r.date === today)
+          .flatMap((r) => (r.tasks as PlannedTask[]).filter((t) => t.moduleId === moduleId && !t.done))
+          .reduce((sum, t) => sum + t.minutes, 0)
+      : sessions.filter((s) => s.date === today).reduce((sum, s) => sum + s.durationMinutes, 0),
     nextSession: next
       ? {
           semesterId,
@@ -183,25 +199,28 @@ export async function getCoursePlan(
   }
 }
 
-/** Due cards per course in one query, for the course tiles. */
+/**
+ * Due items per course for the course tiles: memory states of the new model
+ * plus 1.x flashcards not migrated yet, in SQL, without overlap.
+ */
 export async function getDueCardsByCourse(
   userId: string,
   moduleIds: string[]
 ): Promise<Map<string, number>> {
   const out = new Map<string, number>()
   if (moduleIds.length === 0) return out
-  const rows = await db
-    .select({ moduleId: deck.moduleId, n: count() })
-    .from(flashcard)
-    .innerJoin(deck, eq(flashcard.deckId, deck.id))
-    .where(
-      and(
-        eq(deck.userId, userId),
-        inArray(deck.moduleId, moduleIds),
-        lte(flashcard.due, new Date())
-      )
-    )
-    .groupBy(deck.moduleId)
-  for (const r of rows) if (r.moduleId) out.set(r.moduleId, r.n)
+  const wanted = new Set(moduleIds)
+  for (const r of (await getDueCounts(userId)).byModule) {
+    if (r.moduleId && wanted.has(r.moduleId) && r.dueNow > 0) out.set(r.moduleId, r.dueNow)
+  }
   return out
+}
+
+/**
+ * Phases of a course's plan for the PhaseTimeline (Learn, Consolidate, Simulate,
+ * taper) with progress and state; null for a course on the 1.x session plan.
+ */
+export async function getCoursePhases(userId: string, moduleId: string) {
+  const plan = await getUnifiedPlan(userId, { days: 1 })
+  return plan.courses.find((c) => c.moduleId === moduleId && c.kind === "concept") ?? null
 }

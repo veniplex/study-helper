@@ -49,7 +49,7 @@ const ALL_QUEUES = Object.entries(jobs)
 const CRON_SCHEDULES: Array<[string, string]> = [
   [jobs.QUEUE_SEND_REMINDERS, "*/5 * * * *"],
   [jobs.QUEUE_POLL_BATCHES, "*/5 * * * *"],
-  [jobs.QUEUE_DAILY_PLAN, "0 7 * * *"],
+  [jobs.QUEUE_DAILY_PLAN, "0 * * * *"], // hourly: each user is reminded in their own local morning
   [jobs.QUEUE_CHECK_UPDATES, "0 6 * * *"],
 ]
 

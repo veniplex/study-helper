@@ -1,5 +1,5 @@
 import "server-only"
-import { and, eq, gt, gte, isNotNull, isNull, lte, ne, or } from "drizzle-orm"
+import { and, eq, gt, gte, inArray, isNotNull, isNull, like, lte, ne, or } from "drizzle-orm"
 import { createTranslator } from "next-intl"
 import { db } from "@/db"
 import { routing } from "@/i18n/routing"
@@ -7,7 +7,6 @@ import {
   assignment,
   notificationPrefs,
   notificationSent,
-  planSession,
   reminderSent,
   semesterPlan,
   studyEvent,
@@ -16,6 +15,10 @@ import {
   type NotificationChannels,
 } from "@/db/schema"
 import { sendEmail } from "@/lib/email"
+import { refreshUserPlans } from "@/lib/plan/daily-server"
+import { usersDueNow } from "@/lib/plan/reminder-time"
+import { getUnifiedPlan } from "@/lib/plan/unified-server"
+import { getTodayQueueWithPlan } from "@/lib/today-server"
 import { expandOccurrences, toIsoDate } from "@/lib/events/recurrence"
 import { sendPushToUser } from "@/lib/push"
 import { getAppName } from "@/lib/settings"
@@ -236,38 +239,75 @@ async function sendAssignmentReminders(now: Date): Promise<void> {
   }
 }
 
-/** Daily morning reminder listing today's open plan sessions. */
-export async function sendDailyPlanReminders(): Promise<void> {
-  // Local ISO date, matching how plan_session.date is written (B6/day-key policy).
-  const today = toIsoDate(new Date())
+/**
+ * Daily morning reminder. The job runs every hour; a user is handled once
+ * their own local clock is in the reminder window (`user_prefs.time_zone`,
+ * none = the server zone, see `reminder-time.ts`) and no reminder was sent for
+ * their local day yet. Per user and local day: first the plan upkeep (F19
+ * refresh, backwards plan rebalanced from today, readiness snapshot), then the
+ * reminder, which reads the unified plan (calendar blocks of the backwards
+ * plan and 1.x sessions) and the Today queue's minutes. Nothing planned and
+ * nothing due: no reminder.
+ */
+export async function sendDailyPlanReminders(now: Date = new Date()): Promise<void> {
+  const owners = await db
+    .select({ userId: semesterPlan.userId, timeZone: userPrefs.timeZone })
+    .from(semesterPlan)
+    .leftJoin(userPrefs, eq(userPrefs.userId, semesterPlan.userId))
+  const candidates = [...new Map(owners.map((o) => [o.userId, { userId: o.userId, timeZone: o.timeZone }])).values()]
+  if (candidates.length === 0) return
 
-  const sessions = await db
-    .select({ userId: semesterPlan.userId })
-    .from(planSession)
-    .innerJoin(semesterPlan, eq(planSession.semesterPlanId, semesterPlan.id))
-    .where(and(eq(planSession.date, today), eq(planSession.done, false)))
-
-  const byUser = new Map<string, number>()
-  for (const row of sessions) {
-    byUser.set(row.userId, (byUser.get(row.userId) ?? 0) + 1)
-  }
+  // Reminders already sent for the local days around now (a zone can be a day ahead or behind UTC).
+  const sent = await db
+    .select({ userId: notificationSent.userId, key: notificationSent.key })
+    .from(notificationSent)
+    .where(and(inArray(notificationSent.userId, candidates.map((c) => c.userId)), like(notificationSent.key, "dailyplan:%")))
+  const sentKeys = new Set(sent.map((r) => `${r.userId}|${r.key.slice("dailyplan:".length)}`))
+  const due = usersDueNow(candidates, now, sentKeys)
+  if (due.length === 0) return
 
   const appName = await getAppName()
-  for (const [userId, count] of byUser) {
-    const claimId = await claimNotification(userId, `dailyplan:${today}`)
-    if (!claimId) continue
-    const channels = await getChannels(userId)
-    const locale = await reminderLocale(userId)
-    const t = await notificationsTranslator(locale)
-    await deliverClaimed(
-      userId,
-      channels.dailyPlan,
-      {
-        title: t("dailyPlanTitle", { appName }),
-        body: t("dailyPlanBody", { count }),
-        url: "/",
-      },
-      () => db.delete(notificationSent).where(eq(notificationSent.id, claimId))
-    )
+  for (const { userId, dayKey } of due) {
+    try {
+      // Plan upkeep once per local day, even when there is nothing to remind about.
+      const refreshClaim = await claimNotification(userId, `planrefresh:${dayKey}`)
+      if (refreshClaim) {
+        try {
+          await refreshUserPlans(userId, now)
+        } catch (error) {
+          console.error("[reminders] plan refresh failed, will retry", userId, error)
+          await db.delete(notificationSent).where(eq(notificationSent.id, refreshClaim)).catch(() => undefined)
+        }
+      }
+
+      const plan = await getUnifiedPlan(userId, { from: dayKey, days: 1, now })
+      const today = plan.days.find((d) => d.date === dayKey)
+      const open = (today?.tasks ?? []).filter((t) => !t.done)
+      const blocks = new Set(open.map((t) => (t.source === "plan_session" ? t.id : `${t.moduleId}`))).size
+      const queue = await getTodayQueueWithPlan(userId, { now })
+      const minutes = Math.max(queue.totals.minutes, open.reduce((sum, t) => sum + t.minutes, 0))
+      if (blocks === 0 && queue.totals.entries === 0) continue
+
+      const claimId = await claimNotification(userId, `dailyplan:${dayKey}`)
+      if (!claimId) continue
+      const channels = await getChannels(userId)
+      const locale = await reminderLocale(userId)
+      const t = await notificationsTranslator(locale)
+      await deliverClaimed(
+        userId,
+        channels.dailyPlan,
+        {
+          title: t("dailyPlanTitle", { appName }),
+          body:
+            blocks > 0
+              ? t("dailyPlanBodyMinutes", { count: blocks, minutes })
+              : t("dailyPlanBodyQueue", { minutes }),
+          url: "/",
+        },
+        () => db.delete(notificationSent).where(eq(notificationSent.id, claimId))
+      )
+    } catch (error) {
+      console.error("[reminders] daily plan reminder failed", userId, error)
+    }
   }
 }

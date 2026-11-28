@@ -1841,7 +1841,9 @@
     "assignmentTitle": "📋 {title}",
     "assignmentBody": "{module} · {due}",
     "dailyPlanTitle": "📚 {appName}",
-    "dailyPlanBody": "{count, plural, one {You have # study session in today's plan.} other {You have # study sessions in today's plan.}}"
+    "dailyPlanBody": "{count, plural, one {You have # study session in today's plan.} other {You have # study sessions in today's plan.}}",
+    "dailyPlanBodyMinutes": "{count, plural, one {You have # study block in today\u0027s plan, about {minutes} min in total with reviews.} other {You have # study blocks in today\u0027s plan, about {minutes} min in total with reviews.}}",
+    "dailyPlanBodyQueue": "Reviews are due today, about {minutes} min."
   },
   "usage": {
     "features": {
