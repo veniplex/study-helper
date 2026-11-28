@@ -16,8 +16,37 @@ export const QUEUE_SEND_REMINDERS = "send-reminders"
 export const QUEUE_DAILY_PLAN = "daily-plan-reminder"
 export const QUEUE_CHECK_UPDATES = "check-updates"
 export const QUEUE_SWEEP_ORPHAN_FILES = "sweep-orphan-files"
+export const QUEUE_REINGEST_MATERIALS = "reingest-materials"
+/** Dead-letter queues of the ingestion queues: a job lands here once its retries
+ *  are exhausted (or its lease expired every time), see `registerWorkers`. */
+export const QUEUE_EMBED_MATERIAL_DEAD = "embed-material-dead"
+export const QUEUE_SUMMARIZE_MATERIAL_DEAD = "summarize-material-dead"
+export const QUEUE_REINGEST_MATERIALS_DEAD = "reingest-materials-dead"
+
+/**
+ * Lease of the ingestion jobs. pg-boss's default (15 minutes) is shorter than a
+ * long document needs for extraction, embedding and summarising, so the job was
+ * retried while it was still running. The lease is long, and a heartbeat makes
+ * a crashed worker visible after minutes rather than hours: while the process
+ * lives, pg-boss refreshes the heartbeat on its own.
+ */
+export const INGEST_LEASE = {
+  embed: { expireInSeconds: 2 * 3600, heartbeatSeconds: 180 },
+  summarize: { expireInSeconds: 2 * 3600, heartbeatSeconds: 180 },
+  reingest: { expireInSeconds: 12 * 3600, heartbeatSeconds: 300 },
+} as const
+
+/** Ingestion queue → its dead-letter queue. */
+const DEAD_LETTERS: Record<string, string> = {
+  [QUEUE_EMBED_MATERIAL]: QUEUE_EMBED_MATERIAL_DEAD,
+  [QUEUE_SUMMARIZE_MATERIAL]: QUEUE_SUMMARIZE_MATERIAL_DEAD,
+  [QUEUE_REINGEST_MATERIALS]: QUEUE_REINGEST_MATERIALS_DEAD,
+}
 
 const ALL_QUEUES = [
+  QUEUE_EMBED_MATERIAL_DEAD,
+  QUEUE_SUMMARIZE_MATERIAL_DEAD,
+  QUEUE_REINGEST_MATERIALS_DEAD,
   QUEUE_EMBED_MATERIAL,
   QUEUE_SUMMARIZE_MATERIAL,
   QUEUE_GENERATE_COVERAGE,
@@ -30,6 +59,7 @@ const ALL_QUEUES = [
   QUEUE_DAILY_PLAN,
   QUEUE_CHECK_UPDATES,
   QUEUE_SWEEP_ORPHAN_FILES,
+  QUEUE_REINGEST_MATERIALS,
 ]
 
 /** Payload for the orphan-file sweep: storage paths whose material rows were
@@ -50,7 +80,14 @@ export async function startClient(): Promise<PgBoss> {
   const boss = new PgBoss({ connectionString: env.DATABASE_URL })
   boss.on("error", (error: Error) => console.error("[pg-boss]", error))
   await boss.start()
-  for (const queue of ALL_QUEUES) await boss.createQueue(queue)
+  // Dead-letter queues are listed first: a queue's deadLetter must exist when it is
+  // pointed at. updateQueue also wires queues that were created by an older
+  // version without one; it is idempotent.
+  for (const queue of ALL_QUEUES) {
+    const deadLetter = DEAD_LETTERS[queue]
+    await boss.createQueue(queue, deadLetter ? { deadLetter } : undefined)
+    if (deadLetter) await boss.updateQueue(queue, { deadLetter })
+  }
   // pg-boss evaluates cron in the schedule's timezone. It defaults to UTC, which
   // makes "0 7 * * *" fire at 07:00 UTC — often the wrong local morning for a
   // self-hosted single-tenant deploy. `CRON_TZ` (IANA name, e.g.
@@ -97,6 +134,31 @@ export async function registerWorkers(boss: PgBoss): Promise<void> {
   await boss.work(QUEUE_POLL_BATCHES, async () => {
     const { pollPendingBatches } = await import("@/lib/ai/generation/batch-poll")
     await pollPendingBatches()
+  })
+
+  await boss.work<{ aiJobId: string }>(QUEUE_REINGEST_MATERIALS, async (jobs) => {
+    const { runReingest } = await import("@/lib/ingest/reingest")
+    for (const job of jobs) {
+      await runReingest(job.data.aiJobId)
+    }
+  })
+
+  // Terminal failures. pg-boss copies a job into the dead-letter queue once its
+  // retries are used up, including when its lease kept expiring (worker crash,
+  // OOM). Without these handlers such a material stayed "processing" forever.
+  await boss.work<{ materialId: string }>(QUEUE_EMBED_MATERIAL_DEAD, async (jobs) => {
+    const { failStuckMaterial } = await import("@/lib/ingest/terminal")
+    for (const job of jobs) await failStuckMaterial(job.data.materialId)
+  })
+
+  await boss.work<{ materialId: string }>(QUEUE_SUMMARIZE_MATERIAL_DEAD, async (jobs) => {
+    const { releaseSummarizingMaterial } = await import("@/lib/ingest/terminal")
+    for (const job of jobs) await releaseSummarizingMaterial(job.data.materialId)
+  })
+
+  await boss.work<{ aiJobId: string }>(QUEUE_REINGEST_MATERIALS_DEAD, async (jobs) => {
+    const { failStuckReingestJob } = await import("@/lib/ingest/terminal")
+    for (const job of jobs) await failStuckReingestJob(job.data.aiJobId)
   })
 
   await boss.work(QUEUE_REINDEX_VECTORS, async () => {
@@ -203,7 +265,7 @@ export async function enqueueEmbedMaterial(materialId: string): Promise<void> {
   await boss.send(
     QUEUE_EMBED_MATERIAL,
     { materialId },
-    { retryLimit: 5, retryDelay: 30, singletonKey: materialId }
+    { retryLimit: 5, retryDelay: 30, singletonKey: materialId, ...INGEST_LEASE.embed }
   )
 }
 
@@ -212,7 +274,7 @@ export async function enqueueSummarizeMaterial(materialId: string): Promise<void
   await boss.send(
     QUEUE_SUMMARIZE_MATERIAL,
     { materialId },
-    { retryLimit: 3, retryDelay: 30, singletonKey: materialId }
+    { retryLimit: 3, retryDelay: 30, singletonKey: materialId, ...INGEST_LEASE.summarize }
   )
 }
 
@@ -224,6 +286,20 @@ export async function enqueueGeneration(jobId: string): Promise<void> {
     QUEUE_GENERATE_COVERAGE,
     { jobId },
     { retryLimit: 2, retryDelay: 60, singletonKey: jobId, expireInSeconds: 3600 }
+  )
+}
+
+/**
+ * Queues the worker job of a re-ingestion (see `enqueueReingest`, which creates
+ * the `ai_job` row first). Returns the pg-boss job id for `ai_job.boss_job_id`.
+ * A retry after a crash is safe: the run recomputes what is still pending.
+ */
+export async function enqueueReingestJob(aiJobId: string): Promise<string | null> {
+  const boss = await getBoss()
+  return boss.send(
+    QUEUE_REINGEST_MATERIALS,
+    { aiJobId },
+    { retryLimit: 2, retryDelay: 60, singletonKey: aiJobId, ...INGEST_LEASE.reingest }
   )
 }
 

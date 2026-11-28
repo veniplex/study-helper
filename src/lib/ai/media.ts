@@ -4,6 +4,9 @@ import { experimental_transcribe as transcribe, generateText, type Transcription
 import { fileSize, readFileBuffer } from "@/lib/storage"
 import { getLanguageModel, getTranscriptionModel, resolveModelForUser } from "./registry"
 import { runAi } from "./run"
+import { segmentsToText } from "@/lib/ingest/chunker"
+import { transcriptSegments } from "@/lib/ingest/transcript"
+import type { Segment } from "@/lib/ingest/types"
 
 /**
  * Whisper-class speech-to-text endpoints (OpenAI, Groq) reject uploads beyond
@@ -125,16 +128,22 @@ export async function transcribeAudioBuffer(buffer: Uint8Array, userId: string):
 
 /**
  * Transcribes audio/video via a configured speech-to-text model (OpenAI/Groq
- * Whisper). Best-effort: returns null when unavailable or on failure. Throws
- * MediaTooLargeError for files beyond what the STT endpoints accept.
+ * Whisper) and returns timestamped `transcript` segments. Providers that return
+ * only plain text (for example the gpt-4o transcribe models) yield one segment
+ * with an unknown locator, which is the 1.x behaviour. Best-effort: returns null
+ * when unavailable or on failure. Throws MediaTooLargeError for files beyond what
+ * the STT endpoints accept.
  */
-export async function transcribeMedia(storagePath: string, userId: string): Promise<string | null> {
+export async function transcribeMediaSegments(
+  storagePath: string,
+  userId: string
+): Promise<Segment[] | null> {
   await assertMediaSize(storagePath, MAX_TRANSCRIBE_BYTES, "Audio/video")
   try {
     const transcription = await getTranscriptionModel(userId)
     if (!transcription) return null
     const buffer = await readFileBuffer(storagePath)
-    const { text } = await runAi(
+    const result = await runAi(
       {
         userId,
         model: transcription.ref,
@@ -149,9 +158,16 @@ export async function transcribeMedia(storagePath: string, userId: string): Prom
           audio: new Uint8Array(buffer),
         })
     )
-    return text.trim() || null
+    const segments = transcriptSegments({ text: result.text, segments: result.segments })
+    return segments.length ? segments : null
   } catch (error) {
     console.warn("[media] transcription failed", error)
     return null
   }
+}
+
+/** Plain-text view of `transcribeMediaSegments`. */
+export async function transcribeMedia(storagePath: string, userId: string): Promise<string | null> {
+  const segments = await transcribeMediaSegments(storagePath, userId)
+  return segments ? segmentsToText(segments) || null : null
 }

@@ -1,13 +1,19 @@
 import "server-only"
 import { createHash } from "node:crypto"
 import { and, eq } from "drizzle-orm"
-import { unzipSync } from "fflate"
 import { db } from "@/db"
 import { material } from "@/db/schema"
 import { deleteFile, fileStream, safeInlineMime, saveFile } from "@/lib/storage"
 import { findOrCreateFolderPath } from "@/lib/materials/folders"
 import { assertStorageWithinLimit } from "@/lib/materials/usage"
-import { mimeFromName, planZipEntries } from "@/lib/materials/paths"
+import {
+  DEFAULT_MAX_ENTRIES,
+  DEFAULT_MAX_TOTAL_BYTES,
+  isImportableEntryPath,
+  mimeFromName,
+  planZipEntries,
+} from "@/lib/materials/paths"
+import { safeUnzip } from "@/lib/ingest/zip"
 
 export type UnpackZipPayload = {
   userId: string
@@ -40,7 +46,18 @@ export async function unpackZip(payload: UnpackZipPayload): Promise<void> {
   const { userId, moduleId, parentFolderId, zipStoragePath, zipName } = payload
   try {
     const buffer = await readStored(zipStoragePath)
-    const entries = unzipSync(new Uint8Array(buffer))
+    // Entry count and declared sizes are checked against the central directory
+    // before anything is inflated, and the real output is counted while inflating
+    // (a header can lie), so a zip bomb is refused instead of exhausting memory.
+    const entries = safeUnzip(new Uint8Array(buffer), {
+      limits: {
+        maxEntries: DEFAULT_MAX_ENTRIES,
+        maxTotalBytes: DEFAULT_MAX_TOTAL_BYTES,
+        maxEntryBytes: DEFAULT_MAX_TOTAL_BYTES,
+      },
+      include: isImportableEntryPath,
+      countsTowardLimit: isImportableEntryPath,
+    })
     const plan = planZipEntries(entries)
 
     const rootName = zipName.replace(/\.zip$/i, "") || "archive"

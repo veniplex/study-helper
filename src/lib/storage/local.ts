@@ -36,6 +36,12 @@ export class LocalStorageDriver implements StorageDriver {
     return relPath
   }
 
+  async writeBufferAt(relPath: string, data: Buffer): Promise<void> {
+    const abs = absolute(relPath)
+    await mkdir(path.dirname(abs), { recursive: true })
+    await writeFile(abs, data)
+  }
+
   async saveStream(
     userId: string,
     filename: string,

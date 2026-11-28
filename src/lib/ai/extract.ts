@@ -1,7 +1,13 @@
 import "server-only"
 import { fileSize, readFileBuffer } from "@/lib/storage"
 import { classifyFile } from "./filetypes"
-import { extractPptxText, extractXlsxText } from "./office"
+import { extractDocxSegments } from "@/lib/ingest/docx"
+import { extractPdfSegments } from "@/lib/ingest/pdf"
+import { extractPptxSegments } from "@/lib/ingest/pptx"
+import { extractXlsxSegments } from "@/lib/ingest/xlsx"
+import { textSegments } from "@/lib/ingest/text"
+import { segmentsToText } from "@/lib/ingest/chunker"
+import type { Segment } from "@/lib/ingest/types"
 
 /**
  * Cap on plain-text/code files read verbatim. Raised well above the old 2 MB so
@@ -43,49 +49,59 @@ export function truncateUtf8(buffer: Buffer, maxBytes: number): string {
   return buffer.subarray(0, end).toString("utf8")
 }
 
+export type ExtractedSegments = { extractor: string; segments: Segment[] }
+
 /**
- * Extracts plain text from a stored material file. Routing is by extension +
- * MIME (`classifyFile`), covering PDF, DOCX, PPTX, XLSX and all text/code
- * files. Returns null for types with no extractable text (images, audio, video
- * and unknown binaries) — those are handled by the media pipeline.
- * Throws ExtractionTooLargeError for files beyond the memory-safety caps.
+ * Extracts positioned text segments from a stored material file (PDF pages,
+ * slides with notes, DOCX sections, sheets, Markdown sections, code/text with
+ * line ranges). Routing is by extension + MIME (`classifyFile`). Returns null
+ * for types with no extractable text (images, audio, video and unknown
+ * binaries) — those are handled by the media pipeline — and for files whose
+ * text layer is empty (scanned PDFs). Throws ExtractionTooLargeError for files
+ * beyond the memory-safety caps.
+ */
+export async function extractSegments(
+  storagePath: string,
+  mimeType: string | null
+): Promise<ExtractedSegments | null> {
+  const strategy = classifyFile(storagePath, mimeType)
+  const done = (extractor: string, segments: Segment[]) =>
+    segments.length ? { extractor, segments } : null
+
+  switch (strategy) {
+    case "pdf": {
+      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
+      return done("pdf", await extractPdfSegments(new Uint8Array(await readFileBuffer(storagePath))))
+    }
+    case "docx": {
+      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
+      return done("docx", await extractDocxSegments(await readFileBuffer(storagePath)))
+    }
+    case "pptx": {
+      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
+      return done("pptx", extractPptxSegments(new Uint8Array(await readFileBuffer(storagePath))))
+    }
+    case "xlsx": {
+      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
+      return done("xlsx", extractXlsxSegments(new Uint8Array(await readFileBuffer(storagePath))))
+    }
+    case "text": {
+      const buffer = await readFileBuffer(storagePath)
+      return done("text", textSegments(truncateUtf8(buffer, MAX_TEXT_BYTES), storagePath))
+    }
+    default:
+      return null
+  }
+}
+
+/**
+ * Plain-text view of `extractSegments`, for callers that only need the text.
+ * Null under the same conditions.
  */
 export async function extractText(
   storagePath: string,
   mimeType: string | null
 ): Promise<string | null> {
-  const strategy = classifyFile(storagePath, mimeType)
-
-  switch (strategy) {
-    case "pdf": {
-      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
-      const { extractText: extractPdf, getDocumentProxy } = await import("unpdf")
-      const buffer = await readFileBuffer(storagePath)
-      const pdf = await getDocumentProxy(new Uint8Array(buffer))
-      const { text } = await extractPdf(pdf, { mergePages: true })
-      return text || null
-    }
-    case "docx": {
-      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
-      const mammoth = await import("mammoth")
-      const { value } = await mammoth.extractRawText({ buffer: await readFileBuffer(storagePath) })
-      return value || null
-    }
-    case "pptx": {
-      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
-      const text = extractPptxText(new Uint8Array(await readFileBuffer(storagePath)))
-      return text || null
-    }
-    case "xlsx": {
-      await assertExtractableSize(storagePath, MAX_DOC_BYTES)
-      const text = extractXlsxText(new Uint8Array(await readFileBuffer(storagePath)))
-      return text || null
-    }
-    case "text": {
-      const buffer = await readFileBuffer(storagePath)
-      return truncateUtf8(buffer, MAX_TEXT_BYTES) || null
-    }
-    default:
-      return null
-  }
+  const extracted = await extractSegments(storagePath, mimeType)
+  return extracted ? segmentsToText(extracted.segments) || null : null
 }

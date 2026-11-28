@@ -95,16 +95,20 @@ async function storeSummaryChunks(
     accUsage(aiUsage)
   }
 
-  await db.insert(materialChunk).values(
-    summaries.map((content, i) => ({
-      materialId: row.id,
-      chunkIndex: i,
-      content,
-      embedding: embeddings ? embeddings[i] : null,
-      embeddingModel: embeddings ? embeddingRef : null,
-      level: 1,
-    }))
-  )
+  // Conflict-safe: two overlapping summary runs converge on one set of rows.
+  await db
+    .insert(materialChunk)
+    .values(
+      summaries.map((content, i) => ({
+        materialId: row.id,
+        chunkIndex: i,
+        content,
+        embedding: embeddings ? embeddings[i] : null,
+        embeddingModel: embeddings ? embeddingRef : null,
+        level: 1,
+      }))
+    )
+    .onConflictDoNothing()
 }
 
 /** True when the material still has its retrievable level-1 summary nodes. */

@@ -52,6 +52,11 @@ export async function saveText(userId: string, filename: string, text: string): 
   return (await getDriver()).saveBuffer(userId, filename, Buffer.from(text, "utf8"))
 }
 
+/** Writes (or overwrites) a file at a known relative path. */
+export async function writeFileAt(relPath: string, data: Buffer): Promise<void> {
+  return (await getDriver()).writeBufferAt(relPath, data)
+}
+
 /** Reads a stored UTF-8 text file (e.g. extracted material text). */
 export async function readStoredText(relPath: string): Promise<string> {
   return (await (await getDriver()).readBuffer(relPath)).toString("utf8")

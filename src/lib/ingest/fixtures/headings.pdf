@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 354 >>
+stream
+BT /F2 20 Tf 72 720 Td (1 Introduction) Tj ET
+BT /F1 11 Tf 72 690 Td (Spaced repetition schedules reviews just before forgetting.) Tj ET
+BT /F1 11 Tf 72 674 Td (It is one of the best studied learning techniques.) Tj ET
+BT /F1 11 Tf 72 640 Td (A second paragraph starts here after a clear gap.) Tj ET
+BT /F1 11 Tf 72 624 Td (It ends the first page.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+7 0 obj
+<< /Length 221 >>
+stream
+BT /F2 15 Tf 72 720 Td (1.1 Background) Tj ET
+BT /F1 11 Tf 72 690 Td (Ebbinghaus measured the forgetting curve in 1885.) Tj ET
+BT /F1 11 Tf 72 640 Td (His result was that memory decays roughly exponentially and the) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+9 0 obj
+<< /Length 199 >>
+stream
+BT /F1 11 Tf 72 720 Td (decay slows down with every successful retrieval.) Tj ET
+BT /F2 20 Tf 72 670 Td (2 Method) Tj ET
+BT /F1 11 Tf 72 640 Td (We used the FSRS scheduler for all experiments.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 9 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000128 00000 n 
+0000000225 00000 n 
+0000000327 00000 n 
+0000000732 00000 n 
+0000000868 00000 n 
+0000001140 00000 n 
+0000001276 00000 n 
+0000001526 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+1663
+%%EOF

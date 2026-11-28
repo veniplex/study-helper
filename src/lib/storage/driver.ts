@@ -80,6 +80,8 @@ export function createUploadMeter(opts: { maxBytes?: number }): {
  */
 export interface StorageDriver {
   saveBuffer(userId: string, filename: string, data: Buffer): Promise<string>
+  /** Writes (or overwrites) a buffer at a known relative path, e.g. a sidecar next to an existing file. */
+  writeBufferAt(relPath: string, data: Buffer): Promise<void>
   saveStream(
     userId: string,
     filename: string,

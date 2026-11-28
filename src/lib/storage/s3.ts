@@ -88,6 +88,14 @@ export class S3StorageDriver implements StorageDriver {
     return relPath
   }
 
+  async writeBufferAt(relPath: string, data: Buffer): Promise<void> {
+    const { PutObjectCommand } = await import("@aws-sdk/client-s3")
+    const client = await this.client()
+    await client.send(
+      new PutObjectCommand({ Bucket: this.cfg.bucket, Key: this.key(relPath), Body: data })
+    )
+  }
+
   async saveStream(
     userId: string,
     filename: string,

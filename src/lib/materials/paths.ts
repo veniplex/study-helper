@@ -86,8 +86,26 @@ export type ZipPlanOptions = {
   maxTotalBytes?: number
 }
 
-const DEFAULT_MAX_ENTRIES = 5000
-const DEFAULT_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024 // 2 GB uncompressed
+export const DEFAULT_MAX_ENTRIES = 5000
+export const DEFAULT_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024 // 2 GB uncompressed
+
+/**
+ * Whether a raw zip entry path is a file that gets imported: not a directory,
+ * not a zip-slip path (absolute, backslash or `..`), not `__MACOSX/` cruft and
+ * not a dotfile. Shared by `planZipEntries` and by the unpack job, which uses it
+ * to decide what to inflate and what counts toward the entry limit BEFORE any
+ * entry is inflated.
+ */
+export function isImportableEntryPath(rawPath: string): boolean {
+  // Directory entries come through with a trailing slash and empty data.
+  if (rawPath.endsWith("/")) return false
+  if (rawPath.startsWith("/") || rawPath.includes("\\")) return false
+  if (rawPath.startsWith("__MACOSX/") || rawPath.includes("/__MACOSX/")) return false
+  const rawSegments = rawPath.split("/")
+  if (rawSegments.some((s) => s === "..")) return false
+  const basename = rawSegments[rawSegments.length - 1]
+  return !!basename && !basename.startsWith(".") // skips dotfiles like .DS_Store
+}
 
 /**
  * Turns raw unzip output into a safe, ordered list of file entries to import.
@@ -107,16 +125,9 @@ export function planZipEntries(
   let totalBytes = 0
 
   for (const [rawPath, data] of Object.entries(entries)) {
-    // Directory entries come through with a trailing slash and empty data.
-    if (rawPath.endsWith("/")) continue
-    if (rawPath.startsWith("/") || rawPath.includes("\\")) continue
-    if (rawPath.startsWith("__MACOSX/") || rawPath.includes("/__MACOSX/")) continue
-
+    if (!isImportableEntryPath(rawPath)) continue
     const rawSegments = rawPath.split("/")
-    if (rawSegments.some((s) => s === "..")) continue
-
-    const basename = rawSegments[rawSegments.length - 1]
-    if (!basename || basename.startsWith(".")) continue // skip dotfiles like .DS_Store
+    const basename = rawSegments[rawSegments.length - 1]!
 
     const folderSegments = rawSegments
       .slice(0, -1)

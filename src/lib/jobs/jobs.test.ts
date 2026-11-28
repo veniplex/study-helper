@@ -11,6 +11,8 @@ vi.mock("@/lib/env", () => ({ env: { DATABASE_URL: "postgres://test/test" } }))
 const workMock = vi.fn()
 const scheduleMock = vi.fn()
 const createQueueMock = vi.fn()
+const updateQueueMock = vi.fn()
+const sendMock = vi.fn<(...args: unknown[]) => Promise<string>>(async () => "boss-job-id")
 const startMock = vi.fn()
 const onMock = vi.fn()
 
@@ -18,6 +20,8 @@ const bossStub = {
   on: onMock,
   start: startMock,
   createQueue: createQueueMock,
+  updateQueue: updateQueueMock,
+  send: sendMock,
   schedule: scheduleMock,
   work: workMock,
 }
@@ -130,9 +134,56 @@ describe("startClient", () => {
     }
   })
 
+  it("points every ingestion queue at its dead-letter queue, created first", async () => {
+    await jobs.startClient()
+
+    const pairs: Array<[string, string]> = [
+      [jobs.QUEUE_EMBED_MATERIAL, jobs.QUEUE_EMBED_MATERIAL_DEAD],
+      [jobs.QUEUE_SUMMARIZE_MATERIAL, jobs.QUEUE_SUMMARIZE_MATERIAL_DEAD],
+      [jobs.QUEUE_REINGEST_MATERIALS, jobs.QUEUE_REINGEST_MATERIALS_DEAD],
+    ]
+    const created = createQueueMock.mock.calls.map((call) => call[0] as string)
+    for (const [queue, dead] of pairs) {
+      expect(created.indexOf(dead)).toBeGreaterThanOrEqual(0)
+      expect(created.indexOf(dead)).toBeLessThan(created.indexOf(queue))
+      expect(createQueueMock).toHaveBeenCalledWith(queue, { deadLetter: dead })
+      // Also applied to queues that an older version created without one.
+      expect(updateQueueMock).toHaveBeenCalledWith(queue, { deadLetter: dead })
+    }
+  })
+
   it("registers an error listener instead of letting pg-boss emit unhandled errors", async () => {
     await jobs.startClient()
 
     expect(onMock).toHaveBeenCalledWith("error", expect.any(Function))
+  })
+})
+
+describe("ingestion leases", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("sends embed, summarize and re-ingest jobs with an explicit lease and heartbeat", async () => {
+    await jobs.enqueueEmbedMaterial("m1")
+    await jobs.enqueueSummarizeMaterial("m1")
+    await jobs.enqueueReingestJob("job1")
+
+    const byQueue = new Map(sendMock.mock.calls.map((c) => [c[0], c[2]] as const))
+    for (const queue of [
+      jobs.QUEUE_EMBED_MATERIAL,
+      jobs.QUEUE_SUMMARIZE_MATERIAL,
+      jobs.QUEUE_REINGEST_MATERIALS,
+    ]) {
+      const options = byQueue.get(queue) as { expireInSeconds: number; heartbeatSeconds: number }
+      // Far beyond pg-boss's 15-minute default, and a heartbeat shorter than the lease.
+      expect(options.expireInSeconds).toBeGreaterThanOrEqual(2 * 3600)
+      expect(options.heartbeatSeconds).toBeGreaterThanOrEqual(10)
+      expect(options.heartbeatSeconds).toBeLessThan(options.expireInSeconds)
+    }
+  })
+
+  it("returns the pg-boss job id of a re-ingestion", async () => {
+    await expect(jobs.enqueueReingestJob("job1")).resolves.toBe("boss-job-id")
   })
 })
