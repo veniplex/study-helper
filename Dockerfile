@@ -31,6 +31,9 @@ COPY --from=builder /app/public ./public
 # them with drizzle-orm's programmatic migrator, so the drizzle-kit CLI (and
 # its bundled esbuild binary) is deliberately not shipped.
 COPY --from=builder /app/drizzle ./drizzle
+# Versioned prompt files are read from disk at runtime (src/lib/llm/prompts);
+# the standalone output does not trace them.
+COPY --from=builder /app/prompts ./prompts
 COPY --from=builder /app/node_modules/drizzle-orm ./node_modules/drizzle-orm
 COPY --from=builder /app/node_modules/postgres ./node_modules/postgres
 COPY scripts/migrate.mjs ./scripts/migrate.mjs
