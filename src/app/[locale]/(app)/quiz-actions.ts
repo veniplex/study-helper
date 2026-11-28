@@ -467,28 +467,48 @@ Reply with correct=true/false and one sentence of feedback in the language of th
       ? null
       : Math.round((gradedResults.filter((r) => r.correct).length / gradedResults.length) * 100)
 
-  // insert().returning() yields exactly one row unless it throws.
-  const [attempt] = await db
-    .insert(quizAttempt)
-    .values({
-      quizId: data.quizId,
-      userId: session.user.id,
-      score: score != null ? String(score) : null,
-      finishedAt: new Date(),
-    })
-    .returning({ id: quizAttempt.id })
+  // ---- 2.0 transition (K2): quiz_attempt + answer_log + dual-write in one
+  // transaction. Answers to questions already migrated to an `item` are also
+  // recorded as attempts (key answer_log:<id>) via recordLegacyQuizAnswers.
+  const { recordLegacyQuizAnswers } = await import("@/lib/practice/legacy-bridge")
+  const submittedAt = new Date()
+  await db.transaction(async (tx) => {
+    // insert().returning() yields exactly one row unless it throws.
+    const [attempt] = await tx
+      .insert(quizAttempt)
+      .values({
+        quizId: data.quizId,
+        userId: session.user.id,
+        score: score != null ? String(score) : null,
+        startedAt: submittedAt,
+        finishedAt: submittedAt,
+      })
+      .returning({ id: quizAttempt.id })
 
-  if (results.length > 0) {
-    await db.insert(answerLog).values(
-      results.map((r) => ({
+    if (results.length > 0) {
+      const rows = results.map((r) => ({
+        id: crypto.randomUUID(),
         attemptId: attempt!.id,
         questionId: r.questionId,
         answer: r.answer,
         correct: r.correct,
         feedback: r.feedback,
       }))
-    )
-  }
+      await tx.insert(answerLog).values(rows)
+      await recordLegacyQuizAnswers(tx, {
+        userId: session.user.id,
+        attemptedAt: submittedAt,
+        answers: rows.map((row, i) => ({
+          answerLogId: row.id,
+          questionId: row.questionId,
+          answer: row.answer,
+          correct: row.correct,
+          graded: results[i]!.graded,
+        })),
+      })
+    }
+  })
+  // ---- end 2.0 transition -----------------------------------------------------
 
   // Count the quiz run as a study session for the module's learning stats.
   // Prefer the measured runner time over the per-question estimate.

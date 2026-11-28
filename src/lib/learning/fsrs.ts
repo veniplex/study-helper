@@ -72,6 +72,29 @@ export function previewIntervals(
   return out
 }
 
+// ---- 2.0 extensions (memory_state shares these parameters; see src/lib/practice) ----
+
+/**
+ * The first learning step of the scheduler (ts-fsrs default `learning_steps`
+ * ["1m", "10m"]) in minutes. The 7.4 "sure but wrong" extra step on an
+ * `again` uses it (src/lib/practice/scheduling.ts).
+ */
+export const FIRST_LEARNING_STEP_MINUTES = 1
+
+/**
+ * FSRS retrievability (0–1) of a memory at `at`: the forgetting curve of the
+ * same scheduler, from stability and the (fractional) days since the last
+ * review. New / never reviewed → 0. Pure.
+ */
+export function retrievabilityAt(
+  fields: Pick<CardSchedulingFields, "stability" | "state" | "lastReview" | "reps">,
+  at: Date
+): number {
+  if (fields.state === 0 || fields.reps === 0 || !fields.lastReview || fields.stability <= 0) return 0
+  const days = Math.max(0, (at.getTime() - fields.lastReview.getTime()) / 86_400_000)
+  return scheduler.forgetting_curve(days, fields.stability)
+}
+
 /**
  * Compact human label for the gap between `from` and `due` ("<1m", "10m",
  * "3h", "4d", "2mo"). Rounds to the coarsest natural unit so the preview stays

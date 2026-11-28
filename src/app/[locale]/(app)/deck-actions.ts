@@ -6,7 +6,7 @@ import { generateObject } from "ai"
 import { getLocale } from "next-intl/server"
 import { z } from "zod"
 import { db } from "@/db"
-import { deck, flashcard, reviewLog } from "@/db/schema"
+import { deck, flashcard } from "@/db/schema"
 import { actionError } from "@/lib/action-errors"
 import { requireSession } from "@/lib/auth/session"
 import {
@@ -18,7 +18,7 @@ import { GEN_PARAMS, maxTokensForItems } from "@/lib/ai/params"
 import { searchChunks, getModuleMaterialSample } from "@/lib/ai/rag"
 import { assertAiAllowed } from "@/lib/ai/usage"
 import { runAi } from "@/lib/ai/run"
-import { scheduleReview, type ReviewRating } from "@/lib/learning/fsrs"
+import type { ReviewRating } from "@/lib/learning/fsrs"
 import { logAudit } from "@/lib/audit"
 import { ownModule } from "@/lib/studies/access"
 import { formatExamContext, getModuleGoalContext } from "@/lib/studies/goal-context"
@@ -262,38 +262,41 @@ export async function deleteCard(cardId: string) {
   return { ok: true as const }
 }
 
-export async function reviewCard(cardId: string, rating: ReviewRating) {
-  const session = await requireSession()
-  const card = await db.query.flashcard.findFirst({
-    where: eq(flashcard.id, cardId),
-    with: { deck: true },
+// ---- 2.0 transition (K2): reviews go through reviewLegacyCard ----------------
+// One transaction with a row lock on the card; review_log + FSRS columns, and
+// for a card already migrated to an `item` also attempt + memory_state
+// (dual-write). `opts` comes from the offline outbox v2: the time the review
+// happened and a client id that makes a replay a no-op. Both are optional, so
+// existing callers keep working.
+const reviewOptsSchema = z
+  .object({
+    reviewedAt: z.iso.datetime({ offset: true }).optional(),
+    clientId: z.uuid().optional(),
   })
-  if (!card || card.deck.userId !== session.user.id) throw new Error("Not found")
+  .optional()
 
-  const updated = scheduleReview(
-    {
-      due: card.due,
-      stability: card.stability,
-      difficulty: card.difficulty,
-      elapsedDays: card.elapsedDays,
-      scheduledDays: card.scheduledDays,
-      learningSteps: card.learningSteps,
-      reps: card.reps,
-      lapses: card.lapses,
-      state: card.state,
-      lastReview: card.lastReview,
-    },
-    rating
-  )
-
-  await db.update(flashcard).set(updated).where(eq(flashcard.id, cardId))
-  await db.insert(reviewLog).values({ cardId, userId: session.user.id, rating })
+export async function reviewCard(
+  cardId: string,
+  rating: ReviewRating,
+  opts?: { reviewedAt?: string; clientId?: string }
+) {
+  const session = await requireSession()
+  const parsed = reviewOptsSchema.parse(opts)
+  const { reviewLegacyCard } = await import("@/lib/practice/legacy-bridge")
+  const result = await reviewLegacyCard({
+    userId: session.user.id,
+    cardId: z.string().min(1).parse(cardId),
+    rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).parse(rating),
+    reviewedAt: parsed?.reviewedAt ? new Date(parsed.reviewedAt) : undefined,
+    clientId: parsed?.clientId,
+  })
   // Keep due-card counts (dashboard, deck cards) fresh after a review. The
   // study page itself is driven by client state, so this never disrupts an
   // in-progress session.
   revalidatePath("/")
-  return { ok: true as const, nextDue: updated.due.toISOString() }
+  return { ok: true as const, nextDue: result.nextDue.toISOString() }
 }
+// ---- end 2.0 transition ------------------------------------------------------
 
 // ---- AI card generation ----------------------------------------------------------
 

@@ -24,7 +24,57 @@ export async function enqueue(
   kind: OutboxEntry["kind"],
   payload: Record<string, unknown>
 ): Promise<void> {
-  await db.outbox.add({ kind, payload, createdAt: Date.now() } as OutboxEntry)
+  const createdAt = Date.now()
+  const stored = kind === "review-card" ? toReviewPayloadV2(payload, createdAt) : payload
+  await db.outbox.add({ kind, payload: stored, createdAt } as OutboxEntry)
+}
+
+// ---- review-card entry format (versioned) ------------------------------------
+//
+// v1 (≤ 1.2.x): { cardId, rating } — no time, no id. Old entries still sit in
+//   learners' IndexedDB after the upgrade and must replay.
+// v2: { v: 2, cardId, rating, reviewedAt (ISO), clientId (UUID) }. `reviewedAt`
+//   is when the learner reviewed (the server schedules from it, not from the
+//   sync time); `clientId` is the idempotency key, so a replay of a review
+//   the server already has is a no-op.
+// A v1 entry is upgraded in place before its first replay: `reviewedAt` from
+// the entry's `createdAt` (the moment it was queued, i.e. the review), and a
+// fresh `clientId` that is persisted, so retries reuse it.
+
+export type ReviewCardPayloadV2 = {
+  v: 2
+  cardId: string
+  rating: number
+  reviewedAt: string
+  clientId: string
+}
+
+function newClientId(): string {
+  return crypto.randomUUID()
+}
+
+/** Normalizes a review-card payload (v1 or v2) to v2. Pure apart from id generation. */
+export function toReviewPayloadV2(
+  payload: Record<string, unknown>,
+  createdAt: number
+): ReviewCardPayloadV2 {
+  const reviewedAt =
+    typeof payload.reviewedAt === "string" && !Number.isNaN(Date.parse(payload.reviewedAt))
+      ? payload.reviewedAt
+      : new Date(createdAt).toISOString()
+  const clientId =
+    typeof payload.clientId === "string" && payload.clientId ? payload.clientId : newClientId()
+  return { v: 2, cardId: String(payload.cardId), rating: Number(payload.rating), reviewedAt, clientId }
+}
+
+/** Arguments for `reviewCard(cardId, rating, opts)` from a stored payload. */
+export function reviewCardReplayArgs(
+  payload: Record<string, unknown>
+): [string, number, { reviewedAt?: string; clientId?: string }] {
+  const opts: { reviewedAt?: string; clientId?: string } = {}
+  if (typeof payload.reviewedAt === "string") opts.reviewedAt = payload.reviewedAt
+  if (typeof payload.clientId === "string") opts.clientId = payload.clientId
+  return [String(payload.cardId), Number(payload.rating), opts]
 }
 
 export async function pendingCount(): Promise<number> {
@@ -89,6 +139,11 @@ export async function flush(handlers: Handlers): Promise<FlushResult> {
     const entries = await db.outbox.orderBy("createdAt").toArray()
     for (const entry of entries) {
       try {
+        if (entry.kind === "review-card" && entry.payload.v !== 2) {
+          // v1 entry: upgrade and persist before the first replay attempt.
+          entry.payload = toReviewPayloadV2(entry.payload, entry.createdAt)
+          await db.outbox.update(entry.id, { payload: entry.payload })
+        }
         await handlers[entry.kind](entry.payload)
         await db.outbox.delete(entry.id)
         replayed++

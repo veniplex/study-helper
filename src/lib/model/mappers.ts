@@ -16,6 +16,7 @@ import {
   type LocatorKind,
 } from "./enums"
 import type { CardPayload, ChunkLocator, QuestionPayload } from "./types"
+import { adjustForConfidence, ratingForOutcome } from "@/lib/luf/rating"
 
 /**
  * "No source, no visibility" (principle 2, 9.4) applies to generated content
@@ -106,20 +107,24 @@ export type RatingDecision = {
 }
 
 /**
- * Section 7.4: wrong after all attempts → again; correct on the second attempt
- * or 50–79 % → hard; correct on the first attempt or ≥ 80 % → good. `easy` is
- * never derived — only the learner sets it on cards.
+ * Section 7.4, the one rating rule of the codebase. It delegates to the LUF
+ * library (`ratingForOutcome` + `adjustForConfidence` in src/lib/luf/rating.ts),
+ * so items, unit blocks and the scheduler cannot drift apart:
+ * correct on the first attempt or ≥ 80 % → good; correct on a later attempt or
+ * 50–79 % → hard; otherwise again. "Correct" means full marks. `easy` is never
+ * derived — only the learner sets it on cards. `overconfident` is "sure" and
+ * not fully correct (the calibration flag). `guess` counts as not sure.
  */
 export function ratingFromResult(result: ScoredResult): RatingDecision {
-  const ratio = result.maxScore > 0 ? result.score / result.maxScore : 0
-  let rating: FsrsRating
-  if (ratio >= 0.8) rating = result.attemptNo <= 1 ? FSRS_RATINGS.good : FSRS_RATINGS.hard
-  else if (ratio >= 0.5) rating = FSRS_RATINGS.hard
-  else rating = FSRS_RATINGS.again
-  return {
-    rating,
-    overconfident: rating === FSRS_RATINGS.again && result.confidence === "sure",
+  const outcome = {
+    correct: result.maxScore > 0 && result.score >= result.maxScore,
+    score: result.score,
+    maxScore: result.maxScore,
+    attempts: Math.max(1, result.attemptNo),
   }
+  const confidence = result.confidence == null ? undefined : result.confidence === "sure" ? "sure" : "unsure"
+  const adjusted = adjustForConfidence(ratingForOutcome(outcome), outcome, confidence)
+  return { rating: FSRS_RATINGS[adjusted.rating], overconfident: adjusted.calibrationFlag }
 }
 
 /** Stable key linking a 2.0 row to the 1.x row it was migrated from. */

@@ -46,3 +46,27 @@ describe("isRetryable", () => {
     expect(isRetryable(null)).toBe(false)
   })
 })
+
+describe("review-card entries (versioned)", () => {
+  it("upgrades a v1 entry: reviewedAt from the queue time, a fresh client id", async () => {
+    const { toReviewPayloadV2 } = await import("./outbox")
+    const queuedAt = Date.parse("2026-11-20T08:15:00Z")
+    const v2 = toReviewPayloadV2({ cardId: "c1", rating: 3 }, queuedAt)
+    expect(v2).toMatchObject({ v: 2, cardId: "c1", rating: 3, reviewedAt: "2026-11-20T08:15:00.000Z" })
+    expect(v2.clientId).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it("keeps v2 fields as they are", async () => {
+    const { toReviewPayloadV2 } = await import("./outbox")
+    const p = { v: 2, cardId: "c1", rating: 1, reviewedAt: "2026-11-01T10:00:00.000Z", clientId: "11111111-1111-4111-8111-111111111111" }
+    expect(toReviewPayloadV2(p, Date.now())).toEqual(p)
+  })
+
+  it("builds reviewCard arguments for old and new entries", async () => {
+    const { reviewCardReplayArgs } = await import("./outbox")
+    expect(reviewCardReplayArgs({ cardId: "c1", rating: 2 })).toEqual(["c1", 2, {}])
+    expect(
+      reviewCardReplayArgs({ v: 2, cardId: "c1", rating: 2, reviewedAt: "2026-11-01T10:00:00.000Z", clientId: "x" })
+    ).toEqual(["c1", 2, { reviewedAt: "2026-11-01T10:00:00.000Z", clientId: "x" }])
+  })
+})
