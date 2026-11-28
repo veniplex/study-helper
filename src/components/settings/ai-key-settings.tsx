@@ -98,6 +98,7 @@ export function AiKeySettings({
                 variant="ghost"
                 disabled={pending === p.id}
                 onClick={() => remove(p.id)}
+                aria-label={t("remove")}
               >
                 <Trash2 className="text-destructive size-3.5" />
               </Button>

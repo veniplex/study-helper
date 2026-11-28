@@ -373,6 +373,7 @@
       "active": "Eigener Key aktiv",
       "save": "Speichern",
       "saved": "Key gespeichert.",
+      "remove": "Schlüssel entfernen",
       "deleted": "Key entfernt."
     },
     "notifications": {
@@ -421,7 +422,9 @@
       "verifyCode": "Code bestätigen",
       "twoFactorNowEnabled": "2FA aktiviert.",
       "twoFactorNowDisabled": "2FA deaktiviert.",
-      "backupCodes": "Backup-Codes (sicher aufbewahren!)",
+      "backupCodes": "Backup-Codes (sicher aufbewahren)",
+      "error": "Da ist etwas schiefgelaufen.",
+      "removePasskey": "Passkey entfernen",
       "passkeys": "Passkeys",
       "addPasskey": "Passkey hinzufügen",
       "passkeyName": "Name (z. B. Laptop)",

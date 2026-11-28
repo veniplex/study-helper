@@ -61,7 +61,7 @@ export function SecuritySettings({
     setPending(false)
     // We only enroll TOTP (the default method); the OTP-only variant carries no URI.
     if (error || !data || data.method !== "totp") {
-      toast.error(error?.message ?? "Error")
+      toast.error(error?.message ?? t("error"))
       return
     }
     setTotpUri(data.totpURI)
@@ -267,7 +267,12 @@ export function SecuritySettings({
                     <Fingerprint className="text-muted-foreground size-4" />
                     {p.name || p.id.slice(0, 8)}
                   </span>
-                  <Button variant="ghost" size="icon-sm" onClick={() => deletePasskey(p.id)}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => deletePasskey(p.id)}
+                    aria-label={t("removePasskey")}
+                  >
                     <Trash2 className="size-3.5" />
                   </Button>
                 </li>

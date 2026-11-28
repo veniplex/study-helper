@@ -90,7 +90,7 @@ export function AuditLogView({ entries }: { entries: AuditEntry[] }) {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <Select value={actorFilter} onValueChange={(v) => setActorFilter(v ?? "")}>
-          <SelectTrigger className="h-8 w-40 text-xs">
+          <SelectTrigger className="w-40 text-xs">
             <SelectValue>{actorFilter ? t(`actor.${actorFilter}`) : t("filterActor")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -100,7 +100,7 @@ export function AuditLogView({ entries }: { entries: AuditEntry[] }) {
           </SelectContent>
         </Select>
         <Select value={operationFilter} onValueChange={(v) => setOperationFilter(v ?? "")}>
-          <SelectTrigger className="h-8 w-44 text-xs">
+          <SelectTrigger className="w-44 text-xs">
             <SelectValue>
               {operationFilter ? t(`operation.${operationFilter}`) : t("filterOperation")}
             </SelectValue>
