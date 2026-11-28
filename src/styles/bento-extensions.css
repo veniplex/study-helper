@@ -1,0 +1,167 @@
+/*
+ * Bento Pop extensions: things the design system does not ship (desktop
+ * layouts, tables, content tabs, date and time inputs) in the same visual
+ * language. Same tokens, same naming. bento-pop.css stays a verbatim copy of the
+ * design system bundle; everything added lives here.
+ */
+
+/* Page container: max content width and the README's side padding. */
+.bp-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+/*
+ * Responsive bento grid: 2 columns on phones (as in the design system), 4 from
+ * 768px, 6 from 1200px. Gap is space-3. Children size themselves with
+ * .bp-col-1 to .bp-col-6; a span larger than the current column count is
+ * clamped to it, so a tile always stays inside the grid. .bp-col-full spans
+ * every column.
+ */
+.bp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.bp-grid > * {
+  min-width: 0;
+}
+.bp-col-full {
+  grid-column: 1 / -1;
+}
+.bp-col-1 {
+  grid-column: span 1;
+}
+.bp-col-2,
+.bp-col-3,
+.bp-col-4,
+.bp-col-5,
+.bp-col-6 {
+  grid-column: span 2;
+}
+.bp-row-2 {
+  grid-row: span 2;
+}
+
+@media (min-width: 768px) {
+  .bp-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bp-col-3 {
+    grid-column: span 3;
+  }
+  .bp-col-4,
+  .bp-col-5,
+  .bp-col-6 {
+    grid-column: span 4;
+  }
+}
+
+@media (min-width: 1200px) {
+  .bp-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .bp-col-5 {
+    grid-column: span 5;
+  }
+  .bp-col-6 {
+    grid-column: span 6;
+  }
+}
+
+/* Table: a neutral tile like List, scrolls sideways instead of overflowing. */
+.bp-tablewrap {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--ink);
+}
+.bp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/20px var(--font-sans);
+  color: var(--ink);
+}
+.bp-table caption {
+  padding: var(--space-3) 0 0;
+  text-align: left;
+  font: 700 14px/20px var(--font-sans);
+}
+.bp-table th {
+  padding: var(--space-3) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font: 700 12px/16px var(--font-sans);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bp-table td {
+  min-height: 60px;
+  padding: 14px var(--space-3) 14px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.bp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.bp-table th:last-child,
+.bp-table td:last-child {
+  padding-right: 0;
+}
+.bp-table [data-num] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bp-table tbody tr[aria-selected="true"] td {
+  font-weight: 700;
+}
+
+/* Content tabs: the list looks like a SegmentedControl, scrolls when it is long. */
+.bp-tabs__list {
+  grid-auto-columns: minmax(max-content, 1fr);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.bp-tabs__panel {
+  margin-top: var(--space-4);
+}
+
+/* Date and time inputs are native inputs that look like TextField. */
+.bp-input[type="date"],
+.bp-input[type="time"],
+.bp-input[type="datetime-local"],
+.bp-input[type="month"],
+.bp-input[type="week"] {
+  min-width: 0;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.bp-input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.bp-input::-webkit-calendar-picker-indicator {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  margin-right: -4px;
+  cursor: pointer;
+}
+[data-theme="dark"] .bp-input::-webkit-calendar-picker-indicator,
+.dark .bp-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+/* Disabled states the design system bundle does not define. */
+.bp-input:disabled,
+.bp-chip:disabled,
+.bp-quiz:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

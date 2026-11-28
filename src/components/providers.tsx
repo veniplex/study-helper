@@ -8,7 +8,13 @@ import { SwRegister } from "@/components/sw-register"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    // data-theme drives the Bento Pop tokens; the dark class keeps Tailwind's dark: variant working.
+    <ThemeProvider
+      attribute={["data-theme", "class"]}
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
       <TooltipProvider>{children}</TooltipProvider>
       <OfflineSync />
       <SwRegister />

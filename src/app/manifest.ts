@@ -12,8 +12,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     description: "Open-source study companion: plan, learn and review with AI support.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0a0a0a",
-    theme_color: "#0a0a0a",
+    // Bento Pop `bg` (light). A manifest has one value; the per-theme browser chrome
+    // colour comes from the viewport export in the root layout.
+    background_color: "#F6F3FF",
+    theme_color: "#F6F3FF",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

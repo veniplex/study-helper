@@ -1,0 +1,401 @@
+{
+ "name": "Bento Pop",
+ "version": 1,
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Light"
+   },
+   {
+    "id": "dark",
+    "name": "Dark"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "bg",
+    "value": {
+     "light": "#F6F3FF",
+     "dark": "#121019"
+    },
+    "usage": "App background behind all tiles."
+   },
+   {
+    "name": "surface",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#1D1A29"
+    },
+    "usage": "Neutral tiles, lists, inputs, tab bar. Text on it: ink or muted."
+   },
+   {
+    "name": "surface-2",
+    "value": {
+     "light": "#EEE9FB",
+     "dark": "#272338"
+    },
+    "usage": "Nested areas inside a surface tile."
+   },
+   {
+    "name": "ink",
+    "value": {
+     "light": "#1B1730",
+     "dark": "#F3F0FF"
+    },
+    "usage": "Primary text on bg and surface."
+   },
+   {
+    "name": "muted",
+    "value": {
+     "light": "#55506B",
+     "dark": "#B4AECB"
+    },
+    "usage": "Secondary text on bg and surface. Passes 4.5:1 on both."
+   },
+   {
+    "name": "border",
+    "value": {
+     "light": "#E4DEF7",
+     "dark": "#353049"
+    },
+    "usage": "Dividers and progress tracks. Decorative only."
+   },
+   {
+    "name": "border-strong",
+    "value": {
+     "light": "#8F88AB",
+     "dark": "#7D7699"
+    },
+    "usage": "Control outlines (inputs, chips, checkboxes). 3:1 on surface."
+   },
+   {
+    "name": "inverse",
+    "value": {
+     "light": "#1B1730",
+     "dark": "#F3F0FF"
+    },
+    "usage": "Hero tile, primary button, selected tab. Flips per theme."
+   },
+   {
+    "name": "on-inverse",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#1B1730"
+    },
+    "usage": "Text and icons on inverse."
+   },
+   {
+    "name": "accent",
+    "value": {
+     "light": "#5B45E0",
+     "dark": "#A99BFF"
+    },
+    "usage": "Links, progress fills, checked controls, focus ring."
+   },
+   {
+    "name": "on-accent",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#1B1730"
+    },
+    "usage": "Text on accent and on danger fills."
+   },
+   {
+    "name": "accent-soft",
+    "value": {
+     "light": "#E9E3FF",
+     "dark": "#2E2850"
+    },
+    "usage": "Tonal buttons and soft badges. Text on it: ink."
+   },
+   {
+    "name": "tile-lilac",
+    "value": {
+     "light": "#DCD3FF",
+     "dark": "#C9BCFF"
+    },
+    "usage": "Pastel tile: interactive units, avatar. Text on it: on-tile."
+   },
+   {
+    "name": "tile-mint",
+    "value": {
+     "light": "#C8F0DC",
+     "dark": "#A9E8C8"
+    },
+    "usage": "Pastel tile: good news, correct answers, Good rating."
+   },
+   {
+    "name": "tile-peach",
+    "value": {
+     "light": "#FFD9C2",
+     "dark": "#FFC6A6"
+    },
+    "usage": "Pastel tile: the nearest exam."
+   },
+   {
+    "name": "tile-sky",
+    "value": {
+     "light": "#CDE6FF",
+     "dark": "#B4D9FF"
+    },
+    "usage": "Pastel tile: info banners, Easy rating."
+   },
+   {
+    "name": "tile-lemon",
+    "value": {
+     "light": "#FFEFA8",
+     "dark": "#FFE680"
+    },
+    "usage": "Pastel tile: warnings, Hard rating."
+   },
+   {
+    "name": "tile-rose",
+    "value": {
+     "light": "#FFD3D8",
+     "dark": "#FFB8C0"
+    },
+    "usage": "Pastel tile: errors, wrong answers, Again rating."
+   },
+   {
+    "name": "on-tile",
+    "value": {
+     "light": "#1B1730",
+     "dark": "#1B1730"
+    },
+    "usage": "Text on every pastel tile, in both themes."
+   },
+   {
+    "name": "success",
+    "value": {
+     "light": "#136B45",
+     "dark": "#7FDDB0"
+    },
+    "usage": "Success text and the solid topic marker, on bg or surface."
+   },
+   {
+    "name": "warning",
+    "value": {
+     "light": "#8A4B00",
+     "dark": "#FFC48A"
+    },
+    "usage": "Warning text and the shaky topic marker, on bg or surface."
+   },
+   {
+    "name": "danger",
+    "value": {
+     "light": "#B3261E",
+     "dark": "#FF9C94"
+    },
+    "usage": "Error text, destructive button fill, the weak topic marker."
+   },
+   {
+    "name": "focus",
+    "value": {
+     "light": "#5B45E0",
+     "dark": "#A99BFF"
+    },
+    "usage": "3px focus outline on every interactive element."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "display": "\"Bricolage Grotesque\", \"DM Sans\", system-ui, sans-serif",
+   "sans": "\"DM Sans\", system-ui, sans-serif"
+  },
+  "groups": [
+   {
+    "name": "Display",
+    "family": "display",
+    "styles": [
+     {
+      "name": "display-xl",
+      "fontSize": "54px",
+      "lineHeight": 1,
+      "fontWeight": 800,
+      "usage": "The one big number on a hero tile.",
+      "letterSpacing": "-0.03em"
+     },
+     {
+      "name": "display-lg",
+      "fontSize": "44px",
+      "lineHeight": 1,
+      "fontWeight": 800,
+      "usage": "Values on stat and exam tiles.",
+      "letterSpacing": "-0.03em"
+     },
+     {
+      "name": "title-lg",
+      "fontSize": "28px",
+      "lineHeight": 1.1,
+      "fontWeight": 800,
+      "usage": "Screen titles.",
+      "letterSpacing": "-0.02em"
+     },
+     {
+      "name": "title-md",
+      "fontSize": "24px",
+      "lineHeight": 1.15,
+      "fontWeight": 800,
+      "usage": "Tile titles, flashcard questions, sheet titles.",
+      "letterSpacing": "-0.01em"
+     }
+    ]
+   },
+   {
+    "name": "Text",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "text-lg",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 400,
+      "usage": "Answers and long reading text."
+     },
+     {
+      "name": "text-md",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 400,
+      "usage": "Default body text."
+     },
+     {
+      "name": "text-sm",
+      "fontSize": "13px",
+      "lineHeight": "18px",
+      "fontWeight": 400,
+      "usage": "Meta lines under titles."
+     },
+     {
+      "name": "label-lg",
+      "fontSize": "16px",
+      "lineHeight": "20px",
+      "fontWeight": 700,
+      "usage": "Large button labels."
+     },
+     {
+      "name": "label-md",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 700,
+      "usage": "Row titles, small buttons."
+     },
+     {
+      "name": "label-sm",
+      "fontSize": "12px",
+      "lineHeight": "16px",
+      "fontWeight": 700,
+      "usage": "Badges and eyebrows."
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "space-1",
+    "value": "4px",
+    "usage": "Gap between dots, between tab items."
+   },
+   {
+    "name": "space-2",
+    "value": "8px",
+    "usage": "Gap inside a tile, between chips."
+   },
+   {
+    "name": "space-3",
+    "value": "12px",
+    "usage": "Gap between tiles in the bento grid."
+   },
+   {
+    "name": "space-4",
+    "value": "16px",
+    "usage": "Screen side padding, small tile padding."
+   },
+   {
+    "name": "space-5",
+    "value": "20px",
+    "usage": "Default tile padding."
+   },
+   {
+    "name": "space-6",
+    "value": "24px",
+    "usage": "Top padding of a screen, card padding."
+   },
+   {
+    "name": "space-8",
+    "value": "32px",
+    "usage": "Between sections."
+   },
+   {
+    "name": "space-10",
+    "value": "40px",
+    "usage": "Empty state padding."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-sm",
+    "value": "8px",
+    "usage": "Checkboxes, chart bars."
+   },
+   {
+    "name": "radius-md",
+    "value": "16px",
+    "usage": "Inputs, topic rows, nested areas."
+   },
+   {
+    "name": "radius-lg",
+    "value": "20px",
+    "usage": "Banners, rating buttons, quiz options."
+   },
+   {
+    "name": "radius-xl",
+    "value": "28px",
+    "usage": "Every tile, list and sheet."
+   },
+   {
+    "name": "radius-pill",
+    "value": "999px",
+    "usage": "Buttons, chips, badges, tab bar, progress."
+   }
+  ]
+ },
+ "shadow": {
+  "tokens": [
+   {
+    "name": "shadow-pop",
+    "value": {
+     "light": "0 8px 24px rgba(27,23,48,0.14)",
+     "dark": "0 8px 24px rgba(0,0,0,0.5)"
+    },
+    "usage": "Only for things that float: sheet and toast. Tiles never have a shadow."
+   }
+  ]
+ },
+ "size": {
+  "tokens": [
+   {
+    "name": "tap-min",
+    "value": "44px",
+    "usage": "Minimum touch target."
+   },
+   {
+    "name": "control-md",
+    "value": "44px",
+    "usage": "Small buttons, chips, tab items, icon buttons."
+   },
+   {
+    "name": "control-lg",
+    "value": "54px",
+    "usage": "Default buttons and inputs."
+   }
+  ]
+ }
+}

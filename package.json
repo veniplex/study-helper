@@ -17,6 +17,7 @@
     "test:coverage": "vitest run --coverage",
     "worker:dev": "NODE_ENV=development NODE_OPTIONS=--conditions=react-server tsx src/worker.ts",
     "typecheck": "tsc --noEmit",
+    "tokens": "node scripts/build-bento-tokens.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"
