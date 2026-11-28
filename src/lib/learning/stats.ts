@@ -116,3 +116,28 @@ export function weekMinutesByDay(
   }
   return out
 }
+
+/**
+ * Same as `minutesLast7Days`, over minutes already summed per local day (the
+ * server aggregates in SQL instead of loading every session).
+ */
+export function minutesLast7DaysFromDays(byDay: ReadonlyMap<string, number>, today: string): number {
+  const from = addDays(today, -6)
+  let sum = 0
+  for (const [day, minutes] of byDay) if (day >= from && day <= today) sum += minutes
+  return sum
+}
+
+/** Same as `weekMinutesByDay`, over minutes already summed per local day. */
+export function weekMinutesByDayFromDays(byDay: ReadonlyMap<string, number>, today: string): number[] {
+  const [y = NaN, m = NaN, d = NaN] = today.split("-").map(Number)
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
+  const monday = addDays(today, -weekday)
+  const out = Array.from({ length: 7 }, () => 0)
+  for (const [day, minutes] of byDay) {
+    if (day < monday || day > today) continue
+    const index = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${monday}T00:00:00Z`)) / 86_400_000)
+    if (index >= 0 && index < 7) out[index] = (out[index] ?? 0) + minutes
+  }
+  return out
+}

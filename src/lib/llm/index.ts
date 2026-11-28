@@ -56,3 +56,5 @@ export { gradeOpenAnswer, getGradingCapability } from "./functions/grade-open-an
 export { checkFreeRecall } from "./functions/check-free-recall"
 export { explainGap } from "./functions/explain-gap"
 export { diagnoseMistakes } from "./functions/diagnose-mistakes"
+export { estimateEffort } from "./functions/estimate-effort"
+export { generateInsightNarrative, narrativeFromTemplates, INSIGHT_ACTION_VERBS } from "./functions/insight-narrative"

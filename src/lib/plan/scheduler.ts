@@ -87,13 +87,13 @@ export type ScheduleResult = {
 
 // ---- time / date helpers (pure) ------------------------------------------------
 
-function toMinutes(hhmm: string): number {
+export function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number)
   // "HH:mm" is the stored format; a malformed value still yields NaN as before.
   return (h ?? NaN) * 60 + (m ?? NaN)
 }
 
-function toHHmm(minutes: number): string {
+export function toHHmm(minutes: number): string {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
 }
@@ -103,16 +103,16 @@ function parseDay(date: string): number {
   return Date.parse(`${date}T00:00:00Z`)
 }
 
-function weekdayOf(date: string): number {
+export function weekdayOf(date: string): number {
   return new Date(parseDay(date)).getUTCDay()
 }
 
-function addDays(date: string, n: number): string {
+export function addDays(date: string, n: number): string {
   return new Date(parseDay(date) + n * 86400000).toISOString().slice(0, 10)
 }
 
 /** ISO-8601 week key ("YYYY-Www"), used to cap weeklyHoursTarget per week. */
-function isoWeekKey(date: string): string {
+export function isoWeekKey(date: string): string {
   const d = new Date(parseDay(date))
   // Thursday of the current ISO week determines the year + week number.
   const day = (d.getUTCDay() + 6) % 7 // Mon=0..Sun=6
@@ -127,9 +127,9 @@ function isoWeekKey(date: string): string {
 
 // ---- interval algebra (minutes within a day) -----------------------------------
 
-type Interval = { start: number; end: number }
+export type Interval = { start: number; end: number }
 
-function normalize(intervals: Interval[]): Interval[] {
+export function normalize(intervals: Interval[]): Interval[] {
   const sorted = [...intervals].filter((i) => i.end > i.start).sort((a, b) => a.start - b.start)
   const out: Interval[] = []
   for (const iv of sorted) {
@@ -141,7 +141,7 @@ function normalize(intervals: Interval[]): Interval[] {
 }
 
 /** base − blockers (both as minute intervals within one day). */
-function subtract(base: Interval[], blockers: Interval[]): Interval[] {
+export function subtract(base: Interval[], blockers: Interval[]): Interval[] {
   const blocks = normalize(blockers)
   let current = normalize(base)
   for (const b of blocks) {
