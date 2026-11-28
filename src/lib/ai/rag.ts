@@ -20,6 +20,7 @@ import { getEmbeddingModel, getLanguageModel, resolveModelForUser } from "./regi
 import { runAi } from "./run"
 import { isOverLimit } from "./usage"
 import { annDimensionFor, populateAnn } from "./ann"
+import { STORED_TSV_CONFIG, type TextSearchConfig } from "@/lib/retrieval/text-config"
 
 /**
  * Chunks plain text without any position information (one unknown-locator
@@ -294,12 +295,19 @@ function rrfFuse(
     .map((x) => x.hit)
 }
 
-/** Hybrid (vector + full-text) retrieval fused with RRF. */
-async function hybridSearch(
+/**
+ * Hybrid (vector + full-text) retrieval fused with RRF. `textConfig` is the
+ * Postgres text-search configuration of the lexical leg (default: the stored
+ * column's 'german'). Any other configuration builds the tsvector on the fly, so
+ * only pass it together with a narrow `extraWhere` (one course): see
+ * `src/lib/retrieval/text-config.ts` for the reason and the clean follow-up.
+ */
+export async function hybridSearch(
   userId: string,
   query: string,
   extraWhere: SQL[],
-  limit: number
+  limit: number,
+  textConfig: TextSearchConfig = STORED_TSV_CONFIG
 ): Promise<RagHit[]> {
   const ai = await getSetting("ai")
   const embeddingRef = ai?.defaultEmbeddingModel
@@ -315,7 +323,14 @@ async function hybridSearch(
   // strings and supports quoted phrases. Config MUST match the generated
   // column's config (schema/material-chunks.ts) or stemming mismatches kill
   // recall despite the GIN index.
-  const tsq = sql`websearch_to_tsquery('german', ${query})`
+  const stored = textConfig === STORED_TSV_CONFIG
+  // `textConfig` is a closed union of config names (never user input), so it is
+  // safe to inline as an identifier-like literal.
+  const cfg = sql.raw(`'${textConfig}'::regconfig`)
+  const tsq = stored
+    ? sql`websearch_to_tsquery('german', ${query})`
+    : sql`websearch_to_tsquery(${cfg}, ${query})`
+  const tsv = stored ? sql`${materialChunk.contentTsv}` : sql`to_tsvector(${cfg}, ${materialChunk.content})`
   const lexical = await db
     .select({
       id: materialChunk.id,
@@ -328,8 +343,8 @@ async function hybridSearch(
     })
     .from(materialChunk)
     .innerJoin(material, eq(materialChunk.materialId, material.id))
-    .where(and(base, sql`${materialChunk.contentTsv} @@ ${tsq}`))
-    .orderBy(sql`ts_rank(${materialChunk.contentTsv}, ${tsq}) DESC`)
+    .where(and(base, sql`${tsv} @@ ${tsq}`))
+    .orderBy(sql`ts_rank(${tsv}, ${tsq}) DESC`)
     .limit(pool)
 
   // Vector (cosine) ranking — uses the HNSW ANN column when an admin has built
