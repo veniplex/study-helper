@@ -128,6 +128,11 @@
   max-width: 100%;
   overflow-x: auto;
 }
+@media (min-width: 768px) {
+  .bp-tabs__list {
+    width: fit-content;
+  }
+}
 .bp-tabs__panel {
   margin-top: var(--space-4);
 }
@@ -164,4 +169,26 @@
 .bp-quiz:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* Dropzone while a file is dragged over it. */
+.bp-drop[data-dragging="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* SourcePill on a pastel tile (UnitFrame, where the design system uses an inline style). */
+.bp-source--on-tile {
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--on-tile);
+}
+
+/*
+ * Labels and hints inside a UnitFrame stage sit on a translucent white panel over a
+ * pastel tile. In the dark theme `ink` is near white there and vanishes, so use
+ * on-tile (the design system preview patches this with an inline style).
+ */
+.bp-unit .bp-field__label,
+.bp-unit .bp-field__hint {
+  color: var(--on-tile);
 }

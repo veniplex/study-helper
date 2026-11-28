@@ -7,7 +7,17 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     // Start the job worker (embeddings, reminders) with the server.
     const { getBoss } = await import("@/lib/jobs")
-    const boss = await getBoss()
+    let boss: Awaited<ReturnType<typeof getBoss>>
+    try {
+      boss = await getBoss()
+    } catch (error) {
+      // Production must fail loudly. In development a missing database should not
+      // take the whole server down: pages that need no data (the design styleguide)
+      // keep working, and everything else reports its own error.
+      if (process.env.NODE_ENV !== "development") throw error
+      console.warn("[instrumentation] job queue unavailable, continuing without it:", error)
+      return
+    }
 
     // Drain in-process jobs on SIGTERM/SIGINT — the same graceful stop the
     // dedicated worker performs (src/worker.ts). Without it, `docker stop`
