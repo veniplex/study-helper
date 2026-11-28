@@ -106,8 +106,32 @@ export const aiSettingsSchema = z.object({
   defaultModel: z.string().optional(),
   /** "providerId:embeddingModelId" used for RAG */
   defaultEmbeddingModel: z.string().optional(),
+  /**
+   * Model tiers of the LLM gateway (2.0): "providerId:modelId" per tier. S = a
+   * small/local/cheap model, L = a strong model. Both optional: a 1.x setting
+   * without tiers keeps working — both tiers then resolve to the user's
+   * preferred model / `defaultModel` exactly as before.
+   */
+  tiers: z
+    .object({
+      S: z.string().optional(),
+      L: z.string().optional(),
+    })
+    .default({}),
+  /** "providerId:modelId" of a speech-to-text model; unset = first capable provider. */
+  transcriptionModel: z.string().optional(),
+  /** "providerId:modelId" of an optional text-to-speech model. */
+  speechModel: z.string().optional(),
   /** Monthly token limit per user (input+output). 0 = unlimited */
   monthlyTokenLimitPerUser: z.number().int().min(0).default(DEFAULT_MONTHLY_TOKEN_LIMIT),
+  /**
+   * Daily token budget per user for gateway calls (input+output). 0 = off.
+   * When exceeded the gateway answers `budget_exceeded` so generation queues
+   * pause while reviews of existing material continue.
+   */
+  dailyTokenLimitPerUser: z.number().int().min(0).default(0),
+  /** Token cap per AI job (input+output, all calls of one job). 0 = off. */
+  jobTokenLimit: z.number().int().min(0).default(0),
   /**
    * Run the coverage-generation MAP step through the provider's async Batch API
    * (Anthropic Message Batches / OpenAI Batch) — ~50% cheaper, but results
@@ -190,7 +214,10 @@ const defaults: { [K in SettingKey]: SettingValue<K> } = {
   uploads: { maxUploadMb: 200, storageQuotaMbPerUser: 0 },
   ai: {
     providers: [],
+    tiers: {},
     monthlyTokenLimitPerUser: DEFAULT_MONTHLY_TOKEN_LIMIT,
+    dailyTokenLimitPerUser: 0,
+    jobTokenLimit: 0,
     useBatchApi: false,
     rerank: false,
   },

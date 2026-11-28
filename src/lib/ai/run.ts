@@ -52,6 +52,10 @@ export type AiCallContext = {
    * aggregated audit entry afterwards, to keep the audit log readable.
    */
   audit?: boolean
+  /** Gateway: AI function id (F01..F20) — stored in the audit meta. */
+  functionId?: string
+  /** Gateway: version of the prompt files the call used — stored in the audit meta. */
+  promptVersion?: string
 }
 
 /** The shape stored in the audit log's `after` field for AI events. */
@@ -65,6 +69,12 @@ export type AiAuditMeta = {
   inputTokens: number
   outputTokens: number
   totalTokens: number
+  /** Gateway calls only. */
+  functionId?: string
+  promptVersion?: string
+  latencyMs?: number
+  /** "error" when the call failed but the provider still reported token usage. */
+  status?: "ok" | "error"
 }
 
 /** Writes the token-ledger entry (aiUsageLog) for an AI call. Always called. */
@@ -79,7 +89,11 @@ export async function recordAiUsage(ctx: AiCallContext, usage: AiUsage): Promise
  * Writes a human-readable audit entry for an AI call, including the token counts
  * (stored in `after` so the audit UI can display them). Never throws.
  */
-export async function recordAiAudit(ctx: AiCallContext, usage: AiUsage): Promise<void> {
+export async function recordAiAudit(
+  ctx: AiCallContext,
+  usage: AiUsage,
+  extra: { latencyMs?: number; status?: "ok" | "error" } = {}
+): Promise<void> {
   const meta: AiAuditMeta = {
     kind: "ai_usage",
     feature: ctx.feature,
@@ -90,6 +104,10 @@ export async function recordAiAudit(ctx: AiCallContext, usage: AiUsage): Promise
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
     totalTokens: usage.totalTokens,
+    ...(ctx.functionId ? { functionId: ctx.functionId } : {}),
+    ...(ctx.promptVersion ? { promptVersion: ctx.promptVersion } : {}),
+    ...(extra.latencyMs !== undefined ? { latencyMs: extra.latencyMs } : {}),
+    ...(extra.status ? { status: extra.status } : {}),
   }
   await logAudit({
     userId: ctx.userId,
@@ -104,6 +122,27 @@ export async function recordAiAudit(ctx: AiCallContext, usage: AiUsage): Promise
 }
 
 /**
+ * Looks for token usage on an error thrown by the AI SDK (NoObjectGeneratedError
+ * and friends carry `usage`; a RetryError wraps the last failing attempt).
+ * Providers that fail before generating (auth, 429, network) report none.
+ */
+export function usageFromError(error: unknown): AiUsage | null {
+  const seen = new Set<unknown>()
+  let current: unknown = error
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
+    if (seen.has(current)) break
+    seen.add(current)
+    const e = current as { usage?: unknown; lastError?: unknown; cause?: unknown }
+    if (e.usage) {
+      const usage = normalizeUsage(e.usage)
+      if (usage.totalTokens > 0) return usage
+    }
+    current = e.lastError ?? e.cause
+  }
+  return null
+}
+
+/**
  * Wraps any AI SDK call so every invocation is (a) counted in the token ledger
  * (aiUsageLog) and (b) recorded in the audit log with model, feature and token
  * counts. This is the single choke point every AI request must go through, so
@@ -111,19 +150,40 @@ export async function recordAiAudit(ctx: AiCallContext, usage: AiUsage): Promise
  *
  * The wrapped function must return an object exposing `usage`
  * (generateObject/generateText/embed/embedMany results all do). Logging is
- * best-effort and never breaks the wrapped call.
+ * best-effort and never breaks the wrapped call. A call that throws but whose
+ * error carries token usage (the provider generated output that then failed
+ * validation, or a stream was cut after tokens were billed) is still counted,
+ * then the error is rethrown; calls that fail before the provider reports any
+ * usage (auth errors, 429, network, a bare abort) cost nothing and log nothing.
  */
 export async function runAi<T>(
   ctx: AiCallContext,
   fn: () => Promise<T>
 ): Promise<T & { aiUsage: AiUsage }> {
-  const result = await fn()
+  const startedAt = Date.now()
+  let result: T
+  try {
+    result = await fn()
+  } catch (error) {
+    const consumed = usageFromError(error)
+    if (consumed) await logUsageSafely(ctx, consumed, Date.now() - startedAt, "error")
+    throw error
+  }
   const usage = normalizeUsage((result as { usage?: unknown } | null)?.usage)
+  await logUsageSafely(ctx, usage, Date.now() - startedAt, "ok")
+  return Object.assign(result as object, { aiUsage: usage }) as T & { aiUsage: AiUsage }
+}
+
+async function logUsageSafely(
+  ctx: AiCallContext,
+  usage: AiUsage,
+  latencyMs: number,
+  status: "ok" | "error"
+): Promise<void> {
   try {
     await recordAiUsage(ctx, usage)
-    if (ctx.audit !== false) await recordAiAudit(ctx, usage)
+    if (ctx.audit !== false) await recordAiAudit(ctx, usage, { latencyMs, status })
   } catch (error) {
     console.error("[runAi] usage/audit logging failed", error)
   }
-  return Object.assign(result as object, { aiUsage: usage }) as T & { aiUsage: AiUsage }
 }

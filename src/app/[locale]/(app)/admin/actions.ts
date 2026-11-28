@@ -114,6 +114,21 @@ export async function saveAiSettings(value: unknown) {
   const { getSetting } = await import("@/lib/settings")
   const previous = await getSetting("ai")
   const next = aiSettingsSchema.parse(value)
+  // Tier, transcription and speech mappings must name a configured provider
+  // (tiers: one of its listed models) — a dangling ref would silently fall
+  // back to the default model at call time.
+  const { isKnownModelRef } = await import("@/lib/llm/tier-resolution")
+  for (const tier of ["S", "L"] as const) {
+    const ref = next.tiers[tier]
+    if (ref && !isKnownModelRef(next.providers, ref)) {
+      throw new Error(`Tier ${tier}: unknown model ${ref}`)
+    }
+  }
+  for (const ref of [next.transcriptionModel, next.speechModel]) {
+    if (ref && !next.providers.some((p) => ref.startsWith(`${p.id}:`))) {
+      throw new Error(`Unknown provider in model ref ${ref}`)
+    }
+  }
   await setSetting("ai", next)
   // A changed embedding model orphans every existing chunk (vector search
   // filters on the active model ref) — kick off the re-embed backfill so

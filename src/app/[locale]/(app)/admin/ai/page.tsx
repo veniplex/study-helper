@@ -54,7 +54,10 @@ export default async function AdminAiPage() {
         initial={
           ai ?? {
             providers: [],
+            tiers: {},
             monthlyTokenLimitPerUser: DEFAULT_MONTHLY_TOKEN_LIMIT,
+            dailyTokenLimitPerUser: 0,
+            jobTokenLimit: 0,
             useBatchApi: false,
             rerank: false,
           }

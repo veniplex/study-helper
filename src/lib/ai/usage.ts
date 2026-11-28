@@ -1,8 +1,8 @@
 import "server-only"
 import { and, eq, gte, sum } from "drizzle-orm"
 import { db } from "@/db"
-import { aiUsageLog } from "@/db/schema"
-import { getSetting } from "@/lib/settings"
+import { aiJob, aiUsageLog } from "@/db/schema"
+import { DEFAULT_MONTHLY_TOKEN_LIMIT, getSetting } from "@/lib/settings"
 import { actionError } from "@/lib/action-errors"
 import { checkRateLimit } from "@/lib/rate-limit"
 
@@ -30,26 +30,68 @@ export async function logUsage(
   })
 }
 
-/**
- * Returns the user's month-to-date token usage and the configured cap. `limit`
- * is 0 when no cap is set (unlimited). Shared by the throwing and non-throwing
- * limit checks below.
- */
-async function monthlyUsage(userId: string): Promise<{ used: number; limit: number }> {
-  const ai = await getSetting("ai")
-  const limit = ai?.monthlyTokenLimitPerUser ?? 0
-  if (limit === 0) return { used: 0, limit: 0 }
-  const monthStart = new Date()
-  monthStart.setDate(1)
-  monthStart.setHours(0, 0, 0, 0)
+/** Sum of input+output tokens a user logged since `since`. */
+export async function usageSince(userId: string, since: Date): Promise<number> {
   const [row] = await db
     .select({
       total: sum(aiUsageLog.inputTokens).mapWith(Number),
       totalOut: sum(aiUsageLog.outputTokens).mapWith(Number),
     })
     .from(aiUsageLog)
-    .where(and(eq(aiUsageLog.userId, userId), gte(aiUsageLog.createdAt, monthStart)))
-  return { used: (row?.total ?? 0) + (row?.totalOut ?? 0), limit }
+    .where(and(eq(aiUsageLog.userId, userId), gte(aiUsageLog.createdAt, since)))
+  return (row?.total ?? 0) + (row?.totalOut ?? 0)
+}
+
+/**
+ * The monthly cap the admin configured. Fails CLOSED: when the `ai` setting is
+ * missing or cannot be parsed (`getSetting` returns null for an unparseable
+ * stored value) the default cap applies instead of "unlimited" — a corrupt
+ * setting must never remove the only ceiling on a shared provider key. An
+ * explicit 0 still means unlimited (the admin chose it).
+ */
+export async function getMonthlyLimit(): Promise<number> {
+  const ai = await getSetting("ai")
+  return ai ? ai.monthlyTokenLimitPerUser : DEFAULT_MONTHLY_TOKEN_LIMIT
+}
+
+/**
+ * Returns the user's month-to-date token usage and the configured cap. `limit`
+ * is 0 when the admin explicitly disabled the cap. Shared by the throwing and
+ * non-throwing limit checks below.
+ */
+export async function monthlyUsage(userId: string): Promise<{ used: number; limit: number }> {
+  const limit = await getMonthlyLimit()
+  if (limit === 0) return { used: 0, limit: 0 }
+  const monthStart = new Date()
+  monthStart.setDate(1)
+  monthStart.setHours(0, 0, 0, 0)
+  return { used: await usageSince(userId, monthStart), limit }
+}
+
+/** Today's token usage of a user and the daily budget (0 = no daily budget). */
+export async function dailyUsage(userId: string): Promise<{ used: number; limit: number }> {
+  const ai = await getSetting("ai")
+  const limit = ai?.dailyTokenLimitPerUser ?? 0
+  if (limit === 0) return { used: 0, limit: 0 }
+  const dayStart = new Date()
+  dayStart.setHours(0, 0, 0, 0)
+  return { used: await usageSince(userId, dayStart), limit }
+}
+
+/**
+ * Tokens already booked on a job (`ai_job.usage`) and the per-job cap
+ * (0 = no cap). Unknown job ids count as unused.
+ */
+export async function jobUsage(jobId: string): Promise<{ used: number; limit: number }> {
+  const ai = await getSetting("ai")
+  const limit = ai?.jobTokenLimit ?? 0
+  if (limit === 0) return { used: 0, limit: 0 }
+  const row = await db.query.aiJob.findFirst({
+    where: eq(aiJob.id, jobId),
+    columns: { usage: true },
+  })
+  const u = row?.usage
+  return { used: (u?.inputTokens ?? 0) + (u?.outputTokens ?? 0), limit }
 }
 
 /**

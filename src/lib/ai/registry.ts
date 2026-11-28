@@ -126,6 +126,24 @@ export async function getTranscriptionModel(
   userId: string
 ): Promise<{ model: unknown; ref: string } | null> {
   const ai = await getSetting("ai")
+  // Gateway: an explicit admin mapping ("providerId:modelId") wins over the
+  // first-capable-provider heuristic below.
+  if (ai?.transcriptionModel) {
+    try {
+      const { providerId, modelId } = parseModelRef(ai.transcriptionModel)
+      const provider = ai.providers.find((p) => p.id === providerId)
+      if (provider) {
+        const sdk = instantiate(provider, await resolveApiKey(provider, userId)) as {
+          transcription?: (id: string) => unknown
+        }
+        if (typeof sdk.transcription === "function") {
+          return { model: sdk.transcription(modelId), ref: ai.transcriptionModel }
+        }
+      }
+    } catch {
+      // fall through to the heuristic
+    }
+  }
   for (const provider of ai?.providers ?? []) {
     const modelId = TRANSCRIPTION_MODELS[provider.type]
     if (!modelId) continue
@@ -138,6 +156,29 @@ export async function getTranscriptionModel(
     }
   }
   return null
+}
+
+/**
+ * A text-to-speech model from the admin mapping `ai.speechModel`, honoring BYOK
+ * keys. Null when none is configured or the provider has no speech support.
+ */
+export async function getSpeechModel(
+  userId: string
+): Promise<{ model: unknown; ref: string } | null> {
+  const ai = await getSetting("ai")
+  if (!ai?.speechModel) return null
+  try {
+    const { providerId, modelId } = parseModelRef(ai.speechModel)
+    const provider = ai.providers.find((p) => p.id === providerId)
+    if (!provider) return null
+    const sdk = instantiate(provider, await resolveApiKey(provider, userId)) as {
+      speech?: (id: string) => unknown
+    }
+    if (typeof sdk.speech !== "function") return null
+    return { model: sdk.speech(modelId), ref: ai.speechModel }
+  } catch {
+    return null
+  }
 }
 
 /** All model refs a user may pick from, plus the default. */
@@ -224,4 +265,42 @@ export async function resolveModelForUser(userId: string): Promise<string | null
   const preferred = prefs?.preferredModel
   if (preferred && models.some((m) => m.ref === preferred)) return preferred
   return defaultModel
+}
+
+/**
+ * Like {@link resolveModelForUser}, but also reports whether the answer is an
+ * explicit choice (the user's preferred model, or the admin's `defaultModel`)
+ * or just the first listed model used as a last resort. The gateway needs the
+ * difference to tell "small-model mode" (only tier S configured) from a plain
+ * 1.x setup, and to let explicit tier mappings outrank an implicit fallback.
+ */
+export async function resolveModelPreference(
+  userId: string
+): Promise<{ ref: string | null; explicit: boolean }> {
+  const { models, defaultModel } = await listAvailableModels()
+  if (models.length === 0) return { ref: null, explicit: false }
+  const prefs = await db.query.userPrefs.findFirst({
+    where: eq(userPrefs.userId, userId),
+    columns: { preferredModel: true },
+  })
+  const preferred = prefs?.preferredModel
+  if (preferred && models.some((m) => m.ref === preferred)) return { ref: preferred, explicit: true }
+  const ai = await getSetting("ai")
+  const adminDefault = ai?.defaultModel
+  if (adminDefault && models.some((m) => m.ref === adminDefault)) {
+    return { ref: adminDefault, explicit: true }
+  }
+  return { ref: defaultModel, explicit: false }
+}
+
+/** Provider config + model id behind a "providerId:modelId" ref, or null. */
+export async function describeModelRef(
+  ref: string
+): Promise<{ provider: AiProvider; modelId: string } | null> {
+  try {
+    const { providerId, modelId } = parseModelRef(ref)
+    return { provider: await getProvider(providerId), modelId }
+  } catch {
+    return null
+  }
 }

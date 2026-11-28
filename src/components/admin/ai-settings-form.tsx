@@ -25,6 +25,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { saveAiSettings, testAiProvider } from "@/app/[locale]/(app)/admin/actions"
 import type { AiSettings } from "@/lib/settings"
+import { isSmallModelMode } from "@/lib/llm/tier-resolution"
 
 const PROVIDER_TYPES = [
   "anthropic",
@@ -46,6 +47,9 @@ type ProviderDraft = {
   embeddingModel: string
 }
 
+/** Select value for "no explicit mapping" (Select items cannot have an empty value). */
+const AUTO = "__auto__"
+
 export function AiSettingsForm({ initial }: { initial: AiSettings }) {
   const t = useTranslations("admin.ai")
   const tCommon = useTranslations("common")
@@ -65,6 +69,14 @@ export function AiSettingsForm({ initial }: { initial: AiSettings }) {
   const [defaultEmbeddingModel, setDefaultEmbeddingModel] = React.useState(
     initial.defaultEmbeddingModel ?? ""
   )
+  const [tierS, setTierS] = React.useState(initial.tiers?.S ?? "")
+  const [tierL, setTierL] = React.useState(initial.tiers?.L ?? "")
+  const [transcriptionModel, setTranscriptionModel] = React.useState(
+    initial.transcriptionModel ?? ""
+  )
+  const [speechModel, setSpeechModel] = React.useState(initial.speechModel ?? "")
+  const [dailyLimit, setDailyLimit] = React.useState(initial.dailyTokenLimitPerUser ?? 0)
+  const [jobLimit, setJobLimit] = React.useState(initial.jobTokenLimit ?? 0)
   const [monthlyLimit, setMonthlyLimit] = React.useState(initial.monthlyTokenLimitPerUser)
   const [useBatchApi, setUseBatchApi] = React.useState(initial.useBatchApi ?? false)
   const [rerank, setRerank] = React.useState(initial.rerank ?? false)
@@ -76,6 +88,17 @@ export function AiSettingsForm({ initial }: { initial: AiSettings }) {
       .filter(Boolean)
       .map((m) => `${p.id}:${m}`)
   )
+  const smallModelMode = isSmallModelMode({
+    providers: providers.map((p) => ({
+      ...p,
+      models: p.modelsText
+        .split(",")
+        .map((m) => m.trim())
+        .filter(Boolean),
+    })) as AiSettings["providers"],
+    defaultModel: defaultModel || undefined,
+    tiers: { S: tierS || undefined, L: tierL || undefined },
+  })
   const embeddingOptions = providers
     .filter((p) => p.embeddingModel.trim())
     .map((p) => `${p.id}:${p.embeddingModel.trim()}`)
@@ -133,6 +156,11 @@ export function AiSettingsForm({ initial }: { initial: AiSettings }) {
           })),
         defaultModel: defaultModel || undefined,
         defaultEmbeddingModel: defaultEmbeddingModel || undefined,
+        tiers: { S: tierS || undefined, L: tierL || undefined },
+        transcriptionModel: transcriptionModel.trim() || undefined,
+        speechModel: speechModel.trim() || undefined,
+        dailyTokenLimitPerUser: dailyLimit,
+        jobTokenLimit: jobLimit,
         monthlyTokenLimitPerUser: monthlyLimit,
         useBatchApi,
         rerank,
@@ -306,6 +334,87 @@ export function AiSettingsForm({ initial }: { initial: AiSettings }) {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="col-span-full space-y-1">
+            <p className="text-sm font-medium">{t("tiersTitle")}</p>
+            <p className="text-muted-foreground text-xs">{t("tiersHint")}</p>
+            {smallModelMode && <p className="text-xs font-medium">{t("smallModelMode")}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("tierS")}</Label>
+            <Select value={tierS || AUTO} onValueChange={(v) => setTierS(!v || v === AUTO ? "" : v)}>
+              <SelectTrigger className="w-full">
+                <SelectValue>{tierS || t("tierAuto")}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={AUTO}>{t("tierAuto")}</SelectItem>
+                {modelOptions.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-muted-foreground text-xs">{t("tierSHint")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("tierL")}</Label>
+            <Select value={tierL || AUTO} onValueChange={(v) => setTierL(!v || v === AUTO ? "" : v)}>
+              <SelectTrigger className="w-full">
+                <SelectValue>{tierL || t("tierAuto")}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={AUTO}>{t("tierAuto")}</SelectItem>
+                {modelOptions.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-muted-foreground text-xs">{t("tierLHint")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="transcriptionModel">{t("transcriptionModel")}</Label>
+            <Input
+              id="transcriptionModel"
+              value={transcriptionModel}
+              placeholder="openai:whisper-1"
+              onChange={(e) => setTranscriptionModel(e.target.value)}
+            />
+            <p className="text-muted-foreground text-xs">{t("transcriptionModelHint")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="speechModel">{t("speechModel")}</Label>
+            <Input
+              id="speechModel"
+              value={speechModel}
+              placeholder="openai:tts-1"
+              onChange={(e) => setSpeechModel(e.target.value)}
+            />
+            <p className="text-muted-foreground text-xs">{t("speechModelHint")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="dailyLimit">{t("dailyLimit")}</Label>
+            <Input
+              id="dailyLimit"
+              type="number"
+              min={0}
+              value={dailyLimit}
+              onChange={(e) => setDailyLimit(Number(e.target.value))}
+            />
+            <p className="text-muted-foreground text-xs">{t("dailyLimitHint")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="jobLimit">{t("jobLimit")}</Label>
+            <Input
+              id="jobLimit"
+              type="number"
+              min={0}
+              value={jobLimit}
+              onChange={(e) => setJobLimit(Number(e.target.value))}
+            />
+            <p className="text-muted-foreground text-xs">{t("jobLimitHint")}</p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="monthlyLimit">{t("monthlyLimit")}</Label>
