@@ -331,7 +331,7 @@
   align-items: center;
   gap: 4px;
   margin: 0 2px;
-  vertical-align: middle;
+  vertical-align: baseline;
   line-height: 1;
 }
 .luf-gap {
@@ -351,6 +351,9 @@
 }
 .luf-gap-input {
   display: inline-block;
+  vertical-align: baseline;
+  min-width: 5.5em;
+  max-width: 100%;
   width: auto;
   height: 44px;
   padding: 0 12px;
@@ -429,6 +432,7 @@
 .luf-sortable__item {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   min-height: 56px;
   align-items: center;
   gap: var(--space-3);
@@ -440,6 +444,7 @@
 }
 .luf-sortable[data-horizontal="true"] .luf-sortable__item {
   flex: 0 0 min(220px, 70%);
+  flex-wrap: nowrap;
   flex-direction: column;
   align-items: stretch;
 }
@@ -478,12 +483,12 @@
 .luf-sortable__body {
   display: flex;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 9em;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
   font: 500 15px/20px var(--font-sans);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .luf-sortable__meta {
   font: 700 12px/16px var(--font-sans);
@@ -492,6 +497,7 @@
 .luf-sortable__tools {
   display: inline-flex;
   flex: none;
+  margin-left: auto;
   gap: 2px;
 }
 .luf-sortable[data-horizontal="true"] .luf-sortable__tools {
@@ -578,12 +584,23 @@
   gap: var(--space-3);
 }
 .luf-cat__bucket {
-  min-height: 120px;
-  height: 100%;
-  padding: var(--space-4);
+  min-height: 88px;
+  height: auto;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--on-tile);
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--on-tile);
+}
+.luf-cat__bucket .bp-tile__title {
+  color: var(--on-tile);
+  font-size: 17px;
+  line-height: 22px;
 }
 .luf-cat__bucket[data-over="true"] {
   outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  background: var(--accent-soft);
 }
 .luf-cat__contents {
   display: flex;

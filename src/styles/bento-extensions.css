@@ -670,3 +670,302 @@
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
+
+/* ---------------------------------------------------------------------------
+ * Study sessions: keyboard hints, flashcard reveal, QuizOption without layout shift.
+ * ------------------------------------------------------------------------- */
+
+/* Key hint. Hidden below 768px: phones have no keyboard to learn. */
+.bp-kbd {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 12px/1 var(--font-sans);
+}
+@media (min-width: 768px) {
+  .bp-kbd {
+    display: inline-flex;
+  }
+}
+.bp-kbd--on-tile {
+  border-color: rgba(0, 0, 0, 0.28);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--on-tile);
+}
+.bp-rating__btn .bp-kbd {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  height: 18px;
+  min-width: 18px;
+}
+.bp-rating__btn {
+  position: relative;
+}
+.bp-rating__btn:focus-visible,
+.bp-quiz:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.bp-rating__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Reveal: a short fade, none when the learner asks for less motion. */
+@keyframes bp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.bp-card__a {
+  animation: bp-fade-in 0.18s ease-out;
+}
+/* Long questions and answers shrink so a card fits a phone without scrolling the page. */
+.bp-card__q [data-long="true"] {
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.bp-card__q,
+.bp-card__a {
+  overflow-wrap: anywhere;
+}
+.bp-card-md > :first-child {
+  margin-top: 0;
+}
+.bp-card-md > :last-child {
+  margin-bottom: 0;
+}
+.bp-card-md p,
+.bp-card-md ul,
+.bp-card-md ol {
+  margin: 0 0 0.6em;
+}
+.bp-card-md ul {
+  list-style: disc;
+  padding-left: 1.25em;
+}
+.bp-card-md ol {
+  list-style: decimal;
+  padding-left: 1.25em;
+}
+.bp-card-md code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 0.9em;
+}
+.bp-card-md pre {
+  overflow-x: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  font-size: 0.85em;
+}
+.bp-card-md pre code {
+  padding: 0;
+  background: none;
+}
+.bp-card-md a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-card__a {
+    animation: none;
+  }
+  .bp-swipe__card {
+    transition: none !important;
+  }
+}
+
+/* QuizOption: the design system widens the border from 2px to 3px when selected, which moves
+ * the text by 1px. Keep 2px and draw the extra weight inside with a shadow instead. */
+.bp-quiz--selected {
+  border-width: 2px;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.bp-quiz--correct,
+.bp-quiz--wrong {
+  box-shadow: inset 0 0 0 1px var(--on-tile);
+}
+.bp-quiz[aria-checked="true"]:not(.bp-quiz--correct):not(.bp-quiz--wrong) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Session column: one centred column, as wide as a card should be. */
+.bp-session {
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-2) var(--space-6);
+}
+.bp-session__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font: 500 13px/18px var(--font-sans);
+  color: var(--muted);
+}
+
+/* Swipe: the card follows the finger, the verdict sits behind it. */
+.bp-swipe {
+  position: relative;
+  touch-action: pan-y;
+  overflow-x: clip;
+}
+.bp-swipe__card {
+  transform: translateX(var(--dx, 0px));
+  transition: transform 0.2s ease-out;
+}
+.bp-swipe__card[data-dragging="true"] {
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bp-swipe__card {
+    transform: translateX(var(--dx, 0px)) rotate(var(--dr, 0deg));
+  }
+}
+.bp-rating:focus {
+  outline: none;
+}
+.bp-swipe__hint {
+  position: absolute;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  font: 700 14px/1 var(--font-sans);
+  color: var(--on-tile);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.bp-swipe__hint--left {
+  left: 8px;
+  background: var(--tile-mint);
+}
+.bp-swipe__hint--right {
+  right: 8px;
+  background: var(--tile-rose);
+}
+.bp-swipe__hint[data-armed="true"] {
+  outline: 3px solid var(--on-tile);
+}
+
+/* Management rows: cards of a deck, questions of a quiz. */
+.bp-flashrow,
+.bp-qrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  list-style: none;
+}
+.bp-flashrow__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+@media (min-width: 768px) {
+  .bp-flashrow__text {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+}
+.bp-flashrow__front {
+  font: 700 15px/20px var(--font-sans);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bp-flashrow__back {
+  font: 400 14px/20px var(--font-sans);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bp-qrow__index {
+  flex: none;
+  min-width: 24px;
+  font: 700 13px/1 var(--font-sans);
+  color: var(--muted);
+}
+.bp-qrow__prompt {
+  flex: 1;
+  min-width: 0;
+  font: 500 15px/20px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.bp-itemcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--ink);
+}
+.bp-itemcard__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.bp-itemcard__glyph {
+  display: flex;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--tile-lilac);
+  color: var(--on-tile);
+}
+.bp-itemcard__title {
+  flex: 1;
+  min-width: 0;
+  padding-block: 10px;
+  font: 700 16px/22px var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.bp-itemcard__title:hover {
+  text-decoration: underline;
+}
+.bp-itemcard__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font: 500 13px/18px var(--font-sans);
+  color: var(--muted);
+}

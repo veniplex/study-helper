@@ -1,4 +1,3 @@
-import * as React from "react"
 import { and, desc, eq } from "drizzle-orm"
 import { getTranslations } from "next-intl/server"
 import { db } from "@/db"
@@ -6,7 +5,6 @@ import { quiz } from "@/db/schema"
 import { requireSession } from "@/lib/auth/session"
 import { listAvailableModels } from "@/lib/ai/registry"
 import { ownModule } from "@/lib/studies/access"
-import { getModuleColorClasses, getModuleIcon } from "@/lib/module-visuals"
 import { QuizCard } from "@/components/learn/quiz-card"
 import { GenerateQuizDialog, QuizDialog } from "@/components/learn/quiz-dialogs"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -32,11 +30,9 @@ export default async function ModuleQuizzesPage({
     }),
     listAvailableModels(),
   ])
-  const color = getModuleColorClasses(mod.color)
-  const Icon = getModuleIcon(mod.icon)
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-end gap-2">
         <QuizDialog modules={modules} fixedModuleId={mod.id} basePath={basePath} />
         <GenerateQuizDialog
@@ -47,9 +43,9 @@ export default async function ModuleQuizzesPage({
         />
       </div>
       {quizzes.length === 0 ? (
-        <EmptyState icon={ListChecks} title={t("empty")} />
+        <EmptyState icon={ListChecks} title={t("empty")} description={t("emptyHint")} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {quizzes.map((q) => {
             const finished = q.attempts.filter((a) => a.finishedAt)
             const best = finished.reduce((max, a) => Math.max(max, Number(a.score ?? 0)), 0)
@@ -66,9 +62,6 @@ export default async function ModuleQuizzesPage({
                   bestScore: best,
                 }}
                 basePath={basePath}
-                glyph={React.createElement(Icon, { className: "size-5" })}
-                colorSoft={color.soft}
-                colorText={color.text}
               />
             )
           })}

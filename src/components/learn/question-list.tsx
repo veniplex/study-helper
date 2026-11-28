@@ -1,30 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
 import { useRouter } from "@/i18n/navigation"
+import { useActionErrorToast } from "@/components/action-error-toast"
 import { deleteQuestion, updateQuestion } from "@/app/[locale]/(app)/quiz-actions"
+import { Badge, TextField, Toggle } from "@/components/bento"
+import { RowActions } from "@/components/learn/row-actions"
 import { ConfirmDeleteDialog } from "@/components/studies/confirm-delete-dialog"
-import { EntityContextMenu, type ContextMenuAction } from "@/components/entity-context-menu"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 export type QuestionItem = {
   id: string
@@ -48,10 +34,9 @@ function EditQuestionDialog({
   const t = useTranslations("learn.questionForm")
   const tCommon = useTranslations("common")
   const router = useRouter()
+  const showError = useActionErrorToast()
   const [pending, setPending] = React.useState(false)
-  const [options, setOptions] = React.useState<string[]>(
-    question.options ?? ["", "", "", ""]
-  )
+  const [options, setOptions] = React.useState<string[]>(question.options ?? ["", "", "", ""])
   const [correctIndex, setCorrectIndex] = React.useState(question.correctIndex ?? 0)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -78,7 +63,7 @@ function EditQuestionDialog({
       onOpenChange(false)
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      showError(error)
     } finally {
       setPending(false)
     }
@@ -90,59 +75,53 @@ function EditQuestionDialog({
         <DialogHeader>
           <DialogTitle>{t("editTitle")}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-prompt">{t("prompt")}</Label>
-            <Textarea id="eq-prompt" name="prompt" rows={2} defaultValue={question.prompt} required />
-          </div>
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <TextField multiline rows={2} name="prompt" label={t("prompt")} defaultValue={question.prompt} required />
           {question.kind === "multiple_choice" ? (
-            <div className="space-y-1.5">
-              <Label>{t("options")}</Label>
+            <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend className="bp-field__label mb-1">{t("options")}</legend>
               {options.map((opt, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <input
-                    type="radio"
+                  <Toggle
+                    kind="radio"
                     name="eq-correct"
                     checked={correctIndex === i}
                     onChange={() => setCorrectIndex(i)}
-                    aria-label={t("correct")}
+                    label={<span className="sr-only">{t("correct")}</span>}
+                    className="shrink-0"
                   />
-                  <Input
+                  <TextField
+                    label={t("option", { n: i + 1 })}
+                    fieldClassName="flex-1"
                     value={opt}
-                    onChange={(e) =>
-                      setOptions((prev) => prev.map((o, j) => (j === i ? e.target.value : o)))
-                    }
+                    onChange={(e) => setOptions((prev) => prev.map((o, j) => (j === i ? e.target.value : o)))}
                   />
                 </div>
               ))}
-            </div>
+            </fieldset>
           ) : (
-            <div className="space-y-1.5">
-              <Label htmlFor="eq-ref">{t("referenceAnswer")}</Label>
-              <Textarea
-                id="eq-ref"
-                name="referenceAnswer"
-                rows={2}
-                defaultValue={question.referenceAnswer ?? ""}
-                required
-              />
-            </div>
-          )}
-          <div className="space-y-1.5">
-            <Label htmlFor="eq-expl">{t("explanation")}</Label>
-            <Textarea
-              id="eq-expl"
-              name="explanation"
+            <TextField
+              multiline
               rows={2}
-              defaultValue={question.explanation ?? ""}
+              name="referenceAnswer"
+              label={t("referenceAnswer")}
+              defaultValue={question.referenceAnswer ?? ""}
+              required
             />
-          </div>
+          )}
+          <TextField
+            multiline
+            rows={2}
+            name="explanation"
+            label={t("explanation")}
+            defaultValue={question.explanation ?? ""}
+          />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {tCommon("cancel")}
             </Button>
             <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="size-4 animate-spin" />}
+              {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {tCommon("save")}
             </Button>
           </div>
@@ -154,7 +133,8 @@ function EditQuestionDialog({
 
 export function QuestionList({ questions }: { questions: QuestionItem[] }) {
   const tForm = useTranslations("learn.questionForm")
-  const tCommon = useTranslations("common")
+  const tDecks = useTranslations("learn.decks")
+  const tQuiz = useTranslations("learn.quizzes")
   const router = useRouter()
   const [editing, setEditing] = React.useState<string | null>(null)
   const [deleting, setDeleting] = React.useState<QuestionItem | null>(null)
@@ -162,62 +142,35 @@ export function QuestionList({ questions }: { questions: QuestionItem[] }) {
   if (questions.length === 0) return null
 
   return (
-    <ul className="space-y-1.5">
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {questions.map((q, i) => {
-        const actions: ContextMenuAction[] = [
-          { label: tCommon("edit"), icon: Pencil, onSelect: () => setEditing(q.id) },
-          {
-            label: tCommon("delete"),
-            icon: Trash2,
-            destructive: true,
-            onSelect: () => setDeleting(q),
-            separatorBefore: true,
-          },
-        ]
+        const name = q.prompt.replace(/\s+/g, " ").slice(0, 40)
         return (
-          <EntityContextMenu key={q.id} items={actions} label={q.prompt.slice(0, 40)}>
-            <li className="group flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
-              <span className="text-muted-foreground text-xs tabular-nums">{i + 1}.</span>
-              <span className="min-w-0 flex-1 truncate">{q.prompt}</span>
-              <Badge variant="outline">
-                {q.kind === "multiple_choice" ? tForm("mc") : tForm("freeText")}
-              </Badge>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <button
-                      type="button"
-                      className="text-muted-foreground hover:text-foreground rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 data-popup-open:opacity-100"
-                      aria-label={q.prompt.slice(0, 40)}
-                    />
-                  }
-                >
-                  <MoreHorizontal className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
-                  <DropdownMenuItem onClick={() => setEditing(q.id)}>
-                    <Pencil className="size-4" />
-                    {tCommon("edit")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" onClick={() => setDeleting(q)}>
-                    <Trash2 className="size-4" />
-                    {tCommon("delete")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <EditQuestionDialog
-                question={q}
-                open={editing === q.id}
-                onOpenChange={(v) => setEditing(v ? q.id : null)}
-              />
-            </li>
-          </EntityContextMenu>
+          <li key={q.id} className="bp-qrow">
+            <span className="bp-qrow__index" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span className="bp-qrow__prompt">{q.prompt}</span>
+            <Badge variant="soft">{q.kind === "multiple_choice" ? tForm("mc") : tForm("freeText")}</Badge>
+            <RowActions
+              editLabel={tDecks("editNamed", { name })}
+              deleteLabel={tDecks("deleteNamed", { name })}
+              onEdit={() => setEditing(q.id)}
+              onDelete={() => setDeleting(q)}
+            />
+            <EditQuestionDialog
+              question={q}
+              open={editing === q.id}
+              onOpenChange={(v) => setEditing(v ? q.id : null)}
+            />
+          </li>
         )
       })}
       <ConfirmDeleteDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}
-        label={deleting?.prompt.slice(0, 40) ?? ""}
+        label={deleting?.prompt.replace(/\s+/g, " ").slice(0, 40) ?? ""}
+        consequence={tQuiz("deleteQuestionConsequence")}
         onConfirm={async () => {
           if (deleting) {
             await deleteQuestion(deleting.id)

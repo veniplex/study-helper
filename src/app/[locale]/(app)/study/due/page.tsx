@@ -3,6 +3,7 @@ import { db } from "@/db"
 import { deck, flashcard } from "@/db/schema"
 import { requireSession } from "@/lib/auth/session"
 import { StudySession } from "@/components/learn/study-session"
+import { getSessionNext } from "@/components/learn/session/next-step"
 
 const SESSION_LIMIT = 100
 
@@ -21,6 +22,7 @@ export default async function DueStudyPage() {
     ? await Promise.all([
         db.query.flashcard.findMany({
           // FSRS fields included for the rating-button interval preview (E8).
+          with: { deck: { columns: { name: true }, with: { module: { columns: { name: true } } } } },
           columns: {
             id: true,
             front: true,
@@ -47,5 +49,22 @@ export default async function DueStudyPage() {
       ])
     : [[], [{ value: 0 }]]
 
-  return <StudySession backHref="/" cards={cards} totalDue={totalRows[0]?.value ?? cards.length} />
+  const studyCards = cards.map(({ deck: d, ...card }) => ({
+    ...card,
+    deckName: d?.name,
+    courseName: d?.module?.name,
+  }))
+  const next = await getSessionNext(session.user.id, studyCards)
+
+  return (
+    <StudySession
+      // A fresh set of cards (after "more due cards") starts a fresh session.
+      key={studyCards.map((c) => c.id).join(",")}
+      variant="due"
+      backHref="/"
+      cards={studyCards}
+      totalDue={totalRows[0]?.value ?? cards.length}
+      next={next}
+    />
+  )
 }

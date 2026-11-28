@@ -3,30 +3,23 @@
 import * as React from "react"
 import { Loader2, Plus } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
 import { useRouter } from "@/i18n/navigation"
+import { useActionErrorToast } from "@/components/action-error-toast"
+import { SegmentedControl, TextField } from "@/components/bento"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
 import { addQuestion } from "@/app/[locale]/(app)/quiz-actions"
 
 export function QuestionForm({ quizId }: { quizId: string }) {
   const t = useTranslations("learn.questionForm")
   const router = useRouter()
+  const showError = useActionErrorToast()
   const [pending, setPending] = React.useState(false)
   const [kind, setKind] = React.useState<"multiple_choice" | "free_text">("multiple_choice")
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const form = new FormData(e.currentTarget)
+    const formEl = e.currentTarget
+    const form = new FormData(formEl)
     setPending(true)
     try {
       if (kind === "multiple_choice") {
@@ -48,73 +41,56 @@ export function QuestionForm({ quizId }: { quizId: string }) {
           explanation: String(form.get("explanation") || "") || null,
         })
       }
-      ;(e.target as HTMLFormElement).reset()
+      formEl.reset()
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      showError(error)
     } finally {
       setPending(false)
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-lg border p-4">
-      <h3 className="text-sm font-medium">{t("title")}</h3>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label>{t("kind")}</Label>
-          <Select
-            value={kind}
-            onValueChange={(v) => setKind(v as "multiple_choice" | "free_text")}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue>{kind === "multiple_choice" ? t("mc") : t("freeText")}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="multiple_choice">{t("mc")}</SelectItem>
-              <SelectItem value="free_text">{t("freeText")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="qf-prompt">{t("prompt")}</Label>
-        <Textarea id="qf-prompt" name="prompt" rows={2} required />
-      </div>
+    <form onSubmit={onSubmit} className="bp-itemcard">
+      <h3 className="bp-title-md m-0">{t("title")}</h3>
+      <SegmentedControl
+        label={t("kind")}
+        value={kind}
+        onValueChange={setKind}
+        items={[
+          { value: "multiple_choice", label: t("mc") },
+          { value: "free_text", label: t("freeText") },
+        ]}
+      />
+      <TextField multiline rows={2} name="prompt" label={t("prompt")} required />
       {kind === "multiple_choice" ? (
         <>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {[1, 2, 3, 4].map((i) => (
-              <Input key={i} name={`option${i}`} placeholder={t("option", { n: i })} required={i <= 2} />
+              <TextField key={i} name={`option${i}`} label={t("option", { n: i })} required={i <= 2} />
             ))}
           </div>
-          <div className="max-w-40 space-y-1.5">
-            <Label htmlFor="qf-correct">{t("correctIndex")}</Label>
-            <Input
-              id="qf-correct"
-              name="correctIndex"
-              type="number"
-              min={1}
-              max={4}
-              defaultValue={1}
-              required
-            />
-          </div>
+          <TextField
+            name="correctIndex"
+            type="number"
+            min={1}
+            max={4}
+            defaultValue={1}
+            label={t("correctIndex")}
+            fieldClassName="max-w-48"
+            required
+          />
         </>
       ) : (
-        <div className="space-y-1.5">
-          <Label htmlFor="qf-ref">{t("referenceAnswer")}</Label>
-          <Textarea id="qf-ref" name="referenceAnswer" rows={2} required />
-        </div>
+        <TextField multiline rows={2} name="referenceAnswer" label={t("referenceAnswer")} required />
       )}
-      <div className="space-y-1.5">
-        <Label htmlFor="qf-expl">{t("explanation")}</Label>
-        <Input id="qf-expl" name="explanation" />
+      <TextField name="explanation" label={t("explanation")} />
+      <div>
+        <Button type="submit" variant="outline" disabled={pending}>
+          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+          {t("submit")}
+        </Button>
       </div>
-      <Button type="submit" variant="outline" disabled={pending}>
-        {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-        {t("submit")}
-      </Button>
     </form>
   )
 }

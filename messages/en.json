@@ -1146,7 +1146,31 @@
         "button": "Import",
         "hint": "TSV/CSV (one card per line, front TAB back) or Anki .apkg (legacy export).",
         "done": "{count} cards imported"
-      }
+      },
+      "cardsInDeck": "Cards in this deck",
+      "noCards": "No cards yet. Add the first one below.",
+      "addCardTitle": "Add a card",
+      "frontHint": "The question or prompt.",
+      "backHint": "The answer.",
+      "actionsFor": "Actions for {name}",
+      "editNamed": "Edit {name}",
+      "deleteNamed": "Delete {name}",
+      "deleteCardTitle": "Delete this card?",
+      "deleteCardConsequence": "The card and its review history are removed. This cannot be undone.",
+      "deleteDeckTitle": "Delete {name}?",
+      "deleteDeckConsequence": "The deck, its cards and their review history are removed. This cannot be undone.",
+      "dueCount": "{count} due",
+      "studyDeck": "Study",
+      "studyDue": "Study {count} due",
+      "importing": "Importing",
+      "backToDecks": "Back to decks",
+      "generationFailed": "Generation did not finish.",
+      "generationRunning": "Generating cards",
+      "generationDone": "Done",
+      "coverageLine": "{done} of {total} topics covered",
+      "producedLine": "{count} items created",
+      "confirm": "Confirm",
+      "emptyHint": "A deck holds the cards you review. Create one, then add or import cards."
     },
     "quizzes": {
       "new": "Create quiz",
@@ -1190,7 +1214,39 @@
       "openMistakesDeck": "Open mistakes deck",
       "previous": "Back",
       "skip": "Skip",
-      "gradingCount": "Grading {count} answers …"
+      "gradingCount": "Grading {count} answers …",
+      "run": {
+        "close": "Leave quiz",
+        "progressLabel": "Quiz progress",
+        "leaveTitle": "Leave this quiz?",
+        "leaveText": "Your answers are not submitted yet and will be lost.",
+        "keep": "Keep going",
+        "leave": "Leave quiz",
+        "options": "Answer options",
+        "selected": "Your choice",
+        "unanswered": "{count, plural, one {# question is unanswered.} other {# questions are unanswered.}}",
+        "keysHint": "Keys",
+        "keyChoose": "choose",
+        "keyContinue": "continue",
+        "keySubmitText": "continue from a text answer",
+        "textHint": "Ctrl+Enter continues."
+      },
+      "resultScreen": {
+        "eyebrow": "Quiz done",
+        "scoreLabel": "correct",
+        "review": "Your answers",
+        "questionN": "Question {n}",
+        "noAnswer": "No answer",
+        "retry": "Retry mistakes",
+        "back": "Back to course",
+        "rightAnswer": "Right answer",
+        "graded": "Graded",
+        "gradedCount": "{correct} of {total} right",
+        "score": "Score"
+      },
+      "emptyHint": "Quizzes check what you know. Create one or let the AI draft it from your materials.",
+      "deleteConsequence": "The quiz, its questions and its results are removed. This cannot be undone.",
+      "deleteQuestionConsequence": "The question is removed from the quiz. This cannot be undone."
     },
     "aiUnavailable": "No AI model configured — AI features disabled.",
     "questionForm": {
@@ -1556,7 +1612,80 @@
     "swipeHint": "Swipe right = good, left = again",
     "weakTopicsQuiz": "Quiz from weak topics",
     "weakTopicsDeck": "Deck from weak topics",
-    "weakTopicsDeckName": "Weak-topics review"
+    "weakTopicsDeckName": "Weak-topics review",
+    "review": {
+      "title": "Review",
+      "titleDue": "Today's cards",
+      "close": "Close session",
+      "progressLabel": "Session progress",
+      "progress": "Card {current} of {total}",
+      "timeLeft": "about {minutes} min left",
+      "timeLeftShort": "under a minute left",
+      "repeat": "{count} to repeat",
+      "capped": "Session of {shown}, {total} due in total",
+      "showAnswer": "Show answer",
+      "answer": "Answer",
+      "answerRevealed": "Answer",
+      "confidenceLegend": "Before you look: how sure are you?",
+      "confidence": {
+        "guessing": "Guessing",
+        "unsure": "Unsure",
+        "sure": "Sure"
+      },
+      "ratingGroup": "How well did you remember it?",
+      "ratingIn": "next in",
+      "rated": "Rated {rating}.",
+      "undo": "Undo",
+      "swipeHint": "Swipe right for Good, left for Again",
+      "swipeRelease": "Release to rate {rating}",
+      "keysTitle": "Keyboard",
+      "keyReveal": "show answer",
+      "keyRate": "rate",
+      "keyUndo": "undo",
+      "keyExit": "leave",
+      "keyHints": "Keyboard shortcuts",
+      "exit": {
+        "title": "Leave this session?",
+        "text": "Your ratings are saved. {count, plural, one {# card stays} other {# cards stay}} due.",
+        "keep": "Keep going",
+        "leave": "Leave session"
+      },
+      "offline": {
+        "title": "You are offline.",
+        "text": "Ratings are saved on this device and sync when you reconnect.",
+        "queued": "{count, plural, one {# rating is} other {# ratings are}} saved on this device and will sync.",
+        "savedTitle": "Saved on this device."
+      },
+      "failed": {
+        "title": "Some ratings are not saved yet.",
+        "text": "{count, plural, one {# rating is} other {# ratings are}} kept on this device.",
+        "retry": "Try again",
+        "discard": "Discard"
+      },
+      "recovered": "{count, plural, one {Saved # rating} other {Saved # ratings}} from your last session.",
+      "empty": {
+        "eyebrow": "All clear",
+        "title": "Nothing due",
+        "text": "Your cards are on schedule. There is nothing to review right now.",
+        "next": "Start next planned session",
+        "today": "Back to Today",
+        "deck": "Back to deck"
+      }
+    },
+    "summary": {
+      "eyebrow": "Session done",
+      "cardsReviewed": "{count, plural, one {card reviewed} other {cards reviewed}}",
+      "minutes": "{minutes} min",
+      "splitLabel": "Ratings",
+      "returnsToday": "{count, plural, one {# card comes back} other {# cards come back}} later today",
+      "returnsTomorrow": "{count, plural, one {# card returns} other {# cards return}} tomorrow",
+      "returnsLater": "{count, plural, one {# card returns} other {# cards return}} in the coming days",
+      "nextMore": "{count, plural, one {Review # more due card} other {Review # more due cards}}",
+      "nextPlanned": "Start next planned session",
+      "nextToday": "Back to Today",
+      "backToDeck": "Back to deck",
+      "backToToday": "Back to Today"
+    }
   },
   "moduleTabs": {
     "overview": "Overview",

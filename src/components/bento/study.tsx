@@ -130,27 +130,63 @@ type RatingBarProps = {
   intervals: Record<Rating, string>
   labels?: Record<Rating, string>
   onRate?: (rating: Rating) => void
+  /** Accessible name of the group, for example "How well did you remember it?". */
+  groupLabel?: string
+  /** Spoken between label and interval, for example "next in". */
+  intervalPrefix?: string
+  /** Shows the shortcut (1 to 4) on each button; use on wide screens. */
+  showKeys?: boolean
+  disabled?: boolean
   className?: string
 }
 
 /** Four buttons to rate recall after the answer is shown. Order and labels never change. */
-export function RatingBar({ intervals, labels = defaultRatingLabels, onRate, className }: RatingBarProps) {
+export const RatingBar = React.forwardRef<HTMLDivElement, RatingBarProps>(function RatingBar(
+  {
+    intervals,
+    labels = defaultRatingLabels,
+    onRate,
+    groupLabel,
+    intervalPrefix = "",
+    showKeys,
+    disabled,
+    className,
+  },
+  ref
+) {
   return (
-    <div className={cn("bp-rating", className)}>
-      {ratingOrder.map((r) => (
+    <div
+      ref={ref}
+      role="group"
+      aria-label={groupLabel}
+      tabIndex={-1}
+      className={cn("bp-rating", className)}
+    >
+      {ratingOrder.map((r, i) => (
         <button
           key={r}
           type="button"
+          disabled={disabled}
           className={`bp-rating__btn bp-rating__btn--${r}`}
           onClick={() => onRate?.(r)}
         >
-          {labels[r]}
-          <small>{intervals[r]}</small>
+          <span>{labels[r]}</span>
+          {intervals[r] && (
+            <small>
+              <span className="sr-only">, {intervalPrefix} </span>
+              {intervals[r]}
+            </small>
+          )}
+          {showKeys && (
+            <kbd className="bp-kbd bp-kbd--on-tile" aria-hidden="true">
+              {i + 1}
+            </kbd>
+          )}
         </button>
       ))}
     </div>
   )
-}
+})
 
 /* QuizOption ---------------------------------------------------------------- */
 
@@ -173,7 +209,7 @@ export function QuizOption({ letter, children, state, stateLabel, className, typ
   return (
     <button
       type={type}
-      aria-pressed={state === "selected" ? true : undefined}
+      aria-pressed={state === "selected" && props.role !== "radio" ? true : undefined}
       className={cn("bp-quiz", state && `bp-quiz--${state}`, className)}
       {...props}
     >

@@ -3,7 +3,8 @@
 import * as React from "react"
 import { Loader2, Plus, Sparkles } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
+import { useActionErrorToast } from "@/components/action-error-toast"
+import { TextField, Toggle } from "@/components/bento"
 import { useRouter } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,9 +14,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import {
   addCard,
   createDeck,
@@ -63,14 +61,8 @@ export function EditCardDialog({
         router.refresh()
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="ec-front">{t("front")}</Label>
-        <Textarea id="ec-front" name="front" rows={2} defaultValue={initialFront} required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="ec-back">{t("back")}</Label>
-        <Textarea id="ec-back" name="back" rows={2} defaultValue={initialBack} required />
-      </div>
+      <TextField multiline label={t("front")} name="front" rows={2} defaultValue={initialFront} required />
+      <TextField multiline label={t("back")} name="back" rows={2} defaultValue={initialBack} required />
     </FormDialog>
   )
 }
@@ -105,19 +97,8 @@ export function EditDeckDialog({
         router.refresh()
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="ed-name">{t("name")}</Label>
-        <Input id="ed-name" name="name" defaultValue={initialName} required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="ed-desc">{t("description")}</Label>
-        <Textarea
-          id="ed-desc"
-          name="description"
-          rows={2}
-          defaultValue={initialDescription ?? ""}
-        />
-      </div>
+      <TextField label={t("name")} name="name" defaultValue={initialName} required />
+      <TextField multiline label={t("description")} name="description" rows={2} defaultValue={initialDescription ?? ""} />
     </FormDialog>
   )
 }
@@ -154,17 +135,11 @@ export function DeckDialog({
         router.push(`${basePath}/decks/${result.id}`)
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="d-name">{t("name")}</Label>
-        <Input id="d-name" name="name" required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="d-desc">{t("description")}</Label>
-        <Textarea id="d-desc" name="description" rows={2} />
-      </div>
+      <TextField label={t("name")} name="name" required />
+      <TextField multiline label={t("description")} name="description" rows={2} />
       {!fixedModuleId && (
         <div className="space-y-1.5">
-          <Label>{tLearn("module")}</Label>
+          <span className="bp-field__label">{tLearn("module")}</span>
           <ModuleSelect modules={modules} value={moduleId} onChange={setModuleId} />
         </div>
       )}
@@ -175,6 +150,7 @@ export function DeckDialog({
 export function AddCardForm({ deckId }: { deckId: string }) {
   const t = useTranslations("learn.decks")
   const router = useRouter()
+  const showError = useActionErrorToast()
   const [pending, setPending] = React.useState(false)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -189,7 +165,7 @@ export function AddCardForm({ deckId }: { deckId: string }) {
       ;(e.target as HTMLFormElement).reset()
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      showError(error)
     } finally {
       setPending(false)
     }
@@ -197,18 +173,8 @@ export function AddCardForm({ deckId }: { deckId: string }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-      <div className="space-y-1">
-        <Label htmlFor="card-front" className="text-xs">
-          {t("front")}
-        </Label>
-        <Textarea id="card-front" name="front" rows={2} required />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="card-back" className="text-xs">
-          {t("back")}
-        </Label>
-        <Textarea id="card-back" name="back" rows={2} required />
-      </div>
+      <TextField multiline label={t("front")} name="front" rows={2} required />
+      <TextField multiline label={t("back")} name="back" rows={2} required />
       <Button type="submit" variant="outline" disabled={pending}>
         {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
         {t("addCard")}
@@ -229,6 +195,7 @@ export function GenerateCardsDialog({
   const tDecks = useTranslations("learn.decks")
   const tCommon = useTranslations("common")
   const router = useRouter()
+  const showError = useActionErrorToast()
   const [open, setOpen] = React.useState(false)
   const [pending, setPending] = React.useState(false)
   const [complete, setComplete] = React.useState(false)
@@ -268,7 +235,7 @@ export function GenerateCardsDialog({
         router.refresh()
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      showError(error)
     } finally {
       setPending(false)
       setEstCount(0)
@@ -310,49 +277,23 @@ export function GenerateCardsDialog({
           <EstimatedProgress count={estCount} label={t("generating")} />
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
-            <label className="flex items-start gap-2 rounded-md border p-3">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={complete}
-                onChange={(e) => setComplete(e.target.checked)}
-              />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium">{tGen("complete")}</span>
-                <span className="block text-xs text-muted-foreground">{tGen("completeHint")}</span>
-              </span>
-            </label>
+            <Toggle
+              kind="check"
+              checked={complete}
+              onChange={(e) => setComplete(e.target.checked)}
+              label={
+                <span className="flex flex-col">
+                  <span className="font-bold">{tGen("complete")}</span>
+                  <span className="bp-text-sm text-muted-foreground">{tGen("completeHint")}</span>
+                </span>
+              }
+            />
             {complete ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="gen-perTopic">{tGen("perTopicCards")}</Label>
-                <Input
-                  id="gen-perTopic"
-                  name="perTopic"
-                  type="number"
-                  min={1}
-                  max={30}
-                  defaultValue={6}
-                  required
-                />
-              </div>
+              <TextField label={tGen("perTopicCards")} name="perTopic" type="number" min={1} max={30} defaultValue={6} required />
             ) : (
               <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="gen-count">{t("count")}</Label>
-                  <Input
-                    id="gen-count"
-                    name="count"
-                    type="number"
-                    min={1}
-                    max={50}
-                    defaultValue={10}
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="gen-topics">{t("topics")}</Label>
-                  <Textarea id="gen-topics" name="topics" rows={3} />
-                </div>
+                <TextField label={t("count")} name="count" type="number" min={1} max={50} defaultValue={10} required />
+                <TextField multiline label={t("topics")} name="topics" rows={3} />
               </>
             )}
             <div className="flex justify-end gap-2">

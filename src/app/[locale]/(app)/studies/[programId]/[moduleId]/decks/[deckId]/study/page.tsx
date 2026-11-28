@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { deck, flashcard } from "@/db/schema"
+import { deck, flashcard, studyModule } from "@/db/schema"
 import { requireSession } from "@/lib/auth/session"
 import { StudySession } from "@/components/learn/study-session"
+import { getSessionNext } from "@/components/learn/session/next-step"
 
 export type StudyMode = "due" | "order" | "random" | "wrong" | "least"
 
@@ -83,14 +85,25 @@ export default async function ModuleStudyPage({
     }
   })()
 
+  const [moduleRow, tDecks] = await Promise.all([
+    db.query.studyModule.findFirst({ where: eq(studyModule.id, moduleId), columns: { name: true } }),
+    getTranslations("learn.decks"),
+  ])
+  const deckName = deckRow.kind === "mistakes" ? tDecks("mistakesName") : deckRow.name
+  const studyCards = cards.map((card) => ({ ...card, deckName, courseName: moduleRow?.name }))
+  const next = await getSessionNext(session.user.id, studyCards)
+
   // Always render StudySession — the empty state and completion screen live
   // inside it and are driven entirely by client state, so the session survives
   // re-renders and reviewCard's dashboard revalidation never unmounts them.
   return (
     <StudySession
+      key={studyCards.map((c) => c.id).join(",")}
+      variant="deck"
       backHref={`/studies/${programId}/${moduleId}/decks/${deckId}`}
-      cards={cards}
+      cards={studyCards}
       moduleId={moduleId}
+      next={next}
     />
   )
 }

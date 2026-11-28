@@ -4,6 +4,7 @@ import * as React from "react"
 import { Loader2, Upload } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
+import { useActionErrorToast } from "@/components/action-error-toast"
 import { useRouter } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
 import { importAnkiDeck, importCards } from "@/app/[locale]/(app)/deck-actions"
@@ -12,6 +13,7 @@ import { importAnkiDeck, importCards } from "@/app/[locale]/(app)/deck-actions"
 export function ImportCardsButton({ deckId }: { deckId: string }) {
   const t = useTranslations("learn.decks.import")
   const router = useRouter()
+  const showError = useActionErrorToast()
   const inputRef = React.useRef<HTMLInputElement>(null)
   const [pending, setPending] = React.useState(false)
 
@@ -29,7 +31,7 @@ export function ImportCardsButton({ deckId }: { deckId: string }) {
       toast.success(t("done", { count: imported }))
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      showError(error)
     } finally {
       setPending(false)
       if (inputRef.current) inputRef.current.value = ""

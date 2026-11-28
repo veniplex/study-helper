@@ -8,7 +8,9 @@ import { Link } from "@/i18n/navigation"
 import { QuestionForm } from "@/components/learn/question-form"
 import { QuestionList } from "@/components/learn/question-list"
 import { QuizRunner, type RunnerQuestion } from "@/components/learn/quiz-runner"
-import { Button } from "@/components/ui/button"
+import { List, Row } from "@/components/bento"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 export default async function ModuleQuizDetailPage({
   params,
@@ -66,33 +68,31 @@ export default async function ModuleQuizDetailPage({
   const hasWrong = finished[0]?.answers.some((a) => a.correct === false) ?? false
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="flex-1 text-lg font-semibold">{quizRow.title}</h2>
-        {quizRow.questions.length > 0 && (
-          <>
-            <Button
-              nativeButton={false}
-              render={<Link href={`${basePath}/quizzes/${quizId}?run=1`} />}
-            >
-              {t("start")}
-            </Button>
-            {hasWrong && (
-              <Button
-                variant="outline"
-                nativeButton={false}
-                render={<Link href={`${basePath}/quizzes/${quizId}?run=1&wrong=1`} />}
-              >
-                {t("retryWrong")}
-              </Button>
-            )}
-          </>
-        )}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="bp-title-md m-0">{quizRow.title}</h2>
+        <p className="bp-text-sm m-0 text-muted-foreground">
+          {t("questions", { count: quizRow.questions.length })}
+        </p>
       </div>
-
-      <p className="text-muted-foreground text-sm">
-        {t("questions", { count: quizRow.questions.length })}
-      </p>
+      {quizRow.questions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`${basePath}/quizzes/${quizId}?run=1`}
+            className={cn(buttonVariants({ variant: "accent" }), "no-underline")}
+          >
+            {t("start")}
+          </Link>
+          {hasWrong && (
+            <Link
+              href={`${basePath}/quizzes/${quizId}?run=1&wrong=1`}
+              className={cn(buttonVariants({ variant: "outline" }), "no-underline")}
+            >
+              {t("retryWrong")}
+            </Link>
+          )}
+        </div>
+      )}
 
       <QuestionList
         questions={quizRow.questions.map((q) => ({
@@ -109,24 +109,18 @@ export default async function ModuleQuizDetailPage({
       <QuestionForm quizId={quizId} />
 
       {finished.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-medium">{t("history")}</h3>
-          <ul className="space-y-1.5">
+        <section className="flex flex-col gap-2" aria-label={t("history")}>
+          <h3 className="bp-title-md m-0">{t("history")}</h3>
+          <List>
             {finished.map((a) => (
-              <li
+              <Row
                 key={a.id}
-                className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
-              >
-                <span className="font-semibold tabular-nums">
-                  {a.score != null ? `${Number(a.score)}%` : t("notScored")}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {format.dateTime(a.startedAt, { dateStyle: "medium", timeStyle: "short" })}
-                </span>
-              </li>
+                title={a.score != null ? `${Number(a.score)}%` : t("notScored")}
+                sub={format.dateTime(a.startedAt, { dateStyle: "medium", timeStyle: "short" })}
+              />
             ))}
-          </ul>
-        </div>
+          </List>
+        </section>
       )}
     </div>
   )

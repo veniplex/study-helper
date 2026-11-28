@@ -13,3 +13,4 @@ export type {
   UnitPlayerProps,
 } from "./types"
 export { gradeResultSchema, parseGradeResult, selfGradeScore, selfGradePoints } from "./grading"
+export { StateMark } from "./primitives"

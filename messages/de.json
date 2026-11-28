@@ -1146,7 +1146,31 @@
         "button": "Importieren",
         "hint": "TSV/CSV (eine Karte pro Zeile, Vorderseite TAB Rückseite) oder Anki .apkg (Legacy-Export).",
         "done": "{count} Karten importiert"
-      }
+      },
+      "cardsInDeck": "Karten in diesem Deck",
+      "noCards": "Noch keine Karten. Lege unten die erste an.",
+      "addCardTitle": "Karte hinzufügen",
+      "frontHint": "Die Frage oder der Impuls.",
+      "backHint": "Die Antwort.",
+      "actionsFor": "Aktionen für {name}",
+      "editNamed": "{name} bearbeiten",
+      "deleteNamed": "{name} löschen",
+      "deleteCardTitle": "Diese Karte löschen?",
+      "deleteCardConsequence": "Die Karte und ihr Wiederholungsverlauf werden entfernt. Das lässt sich nicht rückgängig machen.",
+      "deleteDeckTitle": "{name} löschen?",
+      "deleteDeckConsequence": "Das Deck, seine Karten und deren Wiederholungsverlauf werden entfernt. Das lässt sich nicht rückgängig machen.",
+      "dueCount": "{count} fällig",
+      "studyDeck": "Lernen",
+      "studyDue": "{count} fällige lernen",
+      "importing": "Importiere",
+      "backToDecks": "Zurück zu den Decks",
+      "generationFailed": "Die Erstellung wurde nicht abgeschlossen.",
+      "generationRunning": "Karten werden erstellt",
+      "generationDone": "Fertig",
+      "coverageLine": "{done} von {total} Themen abgedeckt",
+      "producedLine": "{count} Elemente erstellt",
+      "confirm": "Bestätigen",
+      "emptyHint": "Ein Deck enthält die Karten, die du wiederholst. Lege eines an und füge Karten hinzu oder importiere sie."
     },
     "quizzes": {
       "new": "Quiz anlegen",
@@ -1190,7 +1214,39 @@
       "openMistakesDeck": "Fehler-Deck öffnen",
       "previous": "Zurück",
       "skip": "Überspringen",
-      "gradingCount": "Bewerte {count} Antworten …"
+      "gradingCount": "Bewerte {count} Antworten …",
+      "run": {
+        "close": "Quiz verlassen",
+        "progressLabel": "Fortschritt im Quiz",
+        "leaveTitle": "Quiz verlassen?",
+        "leaveText": "Deine Antworten sind noch nicht abgegeben und gehen verloren.",
+        "keep": "Weitermachen",
+        "leave": "Quiz verlassen",
+        "options": "Antwortoptionen",
+        "selected": "Deine Wahl",
+        "unanswered": "{count, plural, one {# Frage ist unbeantwortet.} other {# Fragen sind unbeantwortet.}}",
+        "keysHint": "Tasten",
+        "keyChoose": "wählen",
+        "keyContinue": "weiter",
+        "keySubmitText": "bei Textantwort weiter",
+        "textHint": "Strg+Enter geht weiter."
+      },
+      "resultScreen": {
+        "eyebrow": "Quiz beendet",
+        "scoreLabel": "richtig",
+        "review": "Deine Antworten",
+        "questionN": "Frage {n}",
+        "noAnswer": "Keine Antwort",
+        "retry": "Fehler wiederholen",
+        "back": "Zurück zum Kurs",
+        "rightAnswer": "Richtige Antwort",
+        "graded": "Bewertet",
+        "gradedCount": "{correct} von {total} richtig",
+        "score": "Ergebnis"
+      },
+      "emptyHint": "Quizze prüfen, was du weißt. Lege eines an oder lass die KI es aus deinen Materialien entwerfen.",
+      "deleteConsequence": "Das Quiz, seine Fragen und seine Ergebnisse werden entfernt. Das lässt sich nicht rückgängig machen.",
+      "deleteQuestionConsequence": "Die Frage wird aus dem Quiz entfernt. Das lässt sich nicht rückgängig machen."
     },
     "aiUnavailable": "Kein KI-Modell konfiguriert — KI-Funktionen deaktiviert.",
     "questionForm": {
@@ -1556,7 +1612,80 @@
     "swipeHint": "Nach rechts wischen = Gut, nach links = Nochmal",
     "weakTopicsQuiz": "Quiz aus Schwachthemen",
     "weakTopicsDeck": "Deck aus Schwachthemen",
-    "weakTopicsDeckName": "Schwachthemen-Wiederholung"
+    "weakTopicsDeckName": "Schwachthemen-Wiederholung",
+    "review": {
+      "title": "Wiederholen",
+      "titleDue": "Karten für heute",
+      "close": "Session schließen",
+      "progressLabel": "Fortschritt der Session",
+      "progress": "Karte {current} von {total}",
+      "timeLeft": "noch etwa {minutes} Min.",
+      "timeLeftShort": "noch unter einer Minute",
+      "repeat": "{count} zu wiederholen",
+      "capped": "Session mit {shown}, insgesamt {total} fällig",
+      "showAnswer": "Antwort zeigen",
+      "answer": "Antwort",
+      "answerRevealed": "Antwort",
+      "confidenceLegend": "Bevor du nachschaust: Wie sicher bist du?",
+      "confidence": {
+        "guessing": "Geraten",
+        "unsure": "Unsicher",
+        "sure": "Sicher"
+      },
+      "ratingGroup": "Wie gut hast du es gewusst?",
+      "ratingIn": "wieder in",
+      "rated": "Bewertet: {rating}.",
+      "undo": "Rückgängig",
+      "swipeHint": "Nach rechts wischen für Gut, nach links für Nochmal",
+      "swipeRelease": "Loslassen für {rating}",
+      "keysTitle": "Tastatur",
+      "keyReveal": "Antwort zeigen",
+      "keyRate": "bewerten",
+      "keyUndo": "rückgängig",
+      "keyExit": "beenden",
+      "keyHints": "Tastenkürzel",
+      "exit": {
+        "title": "Session verlassen?",
+        "text": "Deine Bewertungen sind gespeichert. {count, plural, one {# Karte bleibt} other {# Karten bleiben}} fällig.",
+        "keep": "Weitermachen",
+        "leave": "Session verlassen"
+      },
+      "offline": {
+        "title": "Du bist offline.",
+        "text": "Bewertungen werden auf diesem Gerät gespeichert und synchronisiert, sobald du wieder online bist.",
+        "queued": "{count, plural, one {# Bewertung ist} other {# Bewertungen sind}} auf diesem Gerät gespeichert und {count, plural, one {wird} other {werden}} synchronisiert.",
+        "savedTitle": "Auf diesem Gerät gespeichert."
+      },
+      "failed": {
+        "title": "Einige Bewertungen sind noch nicht gespeichert.",
+        "text": "{count, plural, one {# Bewertung wird} other {# Bewertungen werden}} auf diesem Gerät aufbewahrt.",
+        "retry": "Erneut versuchen",
+        "discard": "Verwerfen"
+      },
+      "recovered": "{count, plural, one {# Bewertung} other {# Bewertungen}} aus deiner letzten Session gespeichert.",
+      "empty": {
+        "eyebrow": "Alles erledigt",
+        "title": "Nichts fällig",
+        "text": "Deine Karten sind im Plan. Gerade gibt es nichts zu wiederholen.",
+        "next": "Nächste geplante Session starten",
+        "today": "Zurück zu Heute",
+        "deck": "Zurück zum Deck"
+      }
+    },
+    "summary": {
+      "eyebrow": "Session beendet",
+      "cardsReviewed": "{count, plural, one {Karte wiederholt} other {Karten wiederholt}}",
+      "minutes": "{minutes} Min.",
+      "splitLabel": "Bewertungen",
+      "returnsToday": "{count, plural, one {# Karte kommt} other {# Karten kommen}} später heute wieder",
+      "returnsTomorrow": "{count, plural, one {# Karte kommt} other {# Karten kommen}} morgen wieder",
+      "returnsLater": "{count, plural, one {# Karte kommt} other {# Karten kommen}} in den nächsten Tagen wieder",
+      "nextMore": "{count, plural, one {# weitere fällige Karte wiederholen} other {# weitere fällige Karten wiederholen}}",
+      "nextPlanned": "Nächste geplante Session starten",
+      "nextToday": "Zurück zu Heute",
+      "backToDeck": "Zurück zum Deck",
+      "backToToday": "Zurück zu Heute"
+    }
   },
   "moduleTabs": {
     "overview": "Übersicht",

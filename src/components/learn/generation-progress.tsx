@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { ProgressBar } from "@/components/bento"
 import { generationStatus } from "@/app/[locale]/(app)/generation-actions"
 
 type Status = Awaited<ReturnType<typeof generationStatus>>
@@ -51,41 +51,22 @@ export function GenerationProgress({ jobId, onDone }: { jobId: string; onDone?: 
   const completed = status?.status === "completed"
 
   return (
-    <div className="space-y-2 rounded-md border p-3 text-sm">
-      <div className="flex items-center gap-2">
-        {failed ? (
-          <AlertCircle className="size-4 text-destructive" />
-        ) : completed ? (
-          <CheckCircle2 className="size-4 text-green-600" />
-        ) : (
-          <Loader2 className="size-4 animate-spin" />
-        )}
-        <span title={failed ? (status?.error ?? undefined) : undefined}>
-          {!status
-            ? t("pending")
-            : failed
-              ? t("failedGeneric")
-              : completed
-                ? t("completed", { count: status.producedCount, total: status.topicsTotal })
-                : t("running")}
-        </span>
-      </div>
+    <div className="bp-itemcard" role={failed ? "alert" : "status"}>
+      <p className="bp-text-md m-0 font-bold" title={failed ? (status?.error ?? undefined) : undefined}>
+        {!status
+          ? t("pending")
+          : failed
+            ? t("failedGeneric")
+            : completed
+              ? t("completed", { count: status.producedCount, total: status.topicsTotal })
+              : t("running")}
+      </p>
       {!failed && (
         <>
-          <div className="h-2 w-full overflow-hidden rounded bg-muted">
-            <div
-              className="h-full bg-primary transition-all"
-              style={{ width: `${pct}%` }}
-              aria-valuenow={pct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              role="progressbar"
-            />
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {t("coverage", { done, total })} ·{" "}
-            {t("produced", { count: status?.producedCount ?? 0 })}
-          </div>
+          <ProgressBar value={pct} label={t("running")} />
+          <p className="bp-text-sm m-0 text-muted-foreground">
+            {t("coverage", { done, total })} · {t("produced", { count: status?.producedCount ?? 0 })}
+          </p>
         </>
       )}
     </div>

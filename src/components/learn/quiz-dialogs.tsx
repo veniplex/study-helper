@@ -3,7 +3,8 @@
 import * as React from "react"
 import { Loader2, Plus, Sparkles } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
+import { useActionErrorToast } from "@/components/action-error-toast"
+import { SegmentedControl, TextField, Toggle } from "@/components/bento"
 import { useRouter } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,16 +14,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
 import { createQuiz, generateQuiz, updateQuiz } from "@/app/[locale]/(app)/quiz-actions"
 import { startCompleteQuiz } from "@/app/[locale]/(app)/generation-actions"
 import { FormDialog } from "@/components/form-dialog"
@@ -64,19 +55,8 @@ export function EditQuizDialog({
         router.refresh()
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="eq-title">{t("title")}</Label>
-        <Input id="eq-title" name="title" defaultValue={initialTitle} required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="eq-desc">{t("description")}</Label>
-        <Textarea
-          id="eq-desc"
-          name="description"
-          rows={2}
-          defaultValue={initialDescription ?? ""}
-        />
-      </div>
+      <TextField label={t("title")} name="title" defaultValue={initialTitle} required />
+      <TextField multiline label={t("description")} name="description" rows={2} defaultValue={initialDescription ?? ""} />
     </FormDialog>
   )
 }
@@ -114,17 +94,11 @@ export function QuizDialog({
         router.push(`${basePath}/quizzes/${result.id}`)
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="q-title">{t("title")}</Label>
-        <Input id="q-title" name="title" required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="q-desc">{t("description")}</Label>
-        <Textarea id="q-desc" name="description" rows={2} />
-      </div>
+      <TextField label={t("title")} name="title" required />
+      <TextField multiline label={t("description")} name="description" rows={2} />
       {!fixedModuleId && (
         <div className="space-y-1.5">
-          <Label>{tLearn("module")}</Label>
+          <span className="bp-field__label">{tLearn("module")}</span>
           <ModuleSelect modules={modules} value={moduleId} onChange={setModuleId} />
         </div>
       )}
@@ -149,6 +123,7 @@ export function GenerateQuizDialog({
   const tLearn = useTranslations("learn")
   const tCommon = useTranslations("common")
   const router = useRouter()
+  const showError = useActionErrorToast()
   const [open, setOpen] = React.useState(false)
   const [pending, setPending] = React.useState(false)
   const [moduleId, setModuleId] = React.useState(fixedModuleId ?? "")
@@ -198,7 +173,7 @@ export function GenerateQuizDialog({
         router.push(`${basePath}/quizzes/${result.id}`)
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      showError(error)
     } finally {
       setPending(false)
       setEstCount(0)
@@ -246,78 +221,44 @@ export function GenerateQuizDialog({
           <EstimatedProgress count={estCount} label={t("generating")} />
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
-            <label className="flex items-start gap-2 rounded-md border p-3">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={complete}
-                onChange={(e) => setComplete(e.target.checked)}
-              />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium">{tGen("complete")}</span>
-                <span className="block text-xs text-muted-foreground">{tGen("completeHint")}</span>
-              </span>
-            </label>
+            <Toggle
+              kind="check"
+              checked={complete}
+              onChange={(e) => setComplete(e.target.checked)}
+              label={
+                <span className="flex flex-col">
+                  <span className="font-bold">{tGen("complete")}</span>
+                  <span className="bp-text-sm text-muted-foreground">{tGen("completeHint")}</span>
+                </span>
+              }
+            />
             {complete && (
-              <div className="space-y-1.5">
-                <Label htmlFor="gq-quiztitle">{tGen("quizTitle")}</Label>
-                <Input id="gq-quiztitle" name="title" required defaultValue={tQuiz("generate")} />
-              </div>
+              <TextField label={tGen("quizTitle")} name="title" required defaultValue={tQuiz("generate")} />
             )}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="gq-count">
-                  {complete ? tGen("perTopicQuestions") : t("count")}
-                </Label>
-                {complete ? (
-                  <Input
-                    id="gq-count"
-                    name="perTopic"
-                    type="number"
-                    min={1}
-                    max={20}
-                    defaultValue={4}
-                    required
-                  />
-                ) : (
-                  <Input
-                    id="gq-count"
-                    name="count"
-                    type="number"
-                    min={1}
-                    max={30}
-                    defaultValue={8}
-                    required
-                  />
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t("kind")}</Label>
-                <Select
-                  value={mixed ? "mixed" : "mc"}
-                  onValueChange={(v) => setMixed(v === "mixed")}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue>{mixed ? t("kindMixed") : t("kindMc")}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="mixed">{t("kindMixed")}</SelectItem>
-                    <SelectItem value="mc">{t("kindMc")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {complete ? (
+                <TextField label={tGen("perTopicQuestions")} name="perTopic" type="number" min={1} max={20} defaultValue={4} required />
+              ) : (
+                <TextField label={t("count")} name="count" type="number" min={1} max={30} defaultValue={8} required />
+              )}
+              <SegmentedControl
+                label={t("kind")}
+                value={mixed ? "mixed" : "mc"}
+                onValueChange={(v) => setMixed(v === "mixed")}
+                items={[
+                  { value: "mixed", label: t("kindMixed") },
+                  { value: "mc", label: t("kindMc") },
+                ]}
+              />
             </div>
             {!fixedModuleId && (
               <div className="space-y-1.5">
-                <Label>{tLearn("module")}</Label>
+                <span className="bp-field__label">{tLearn("module")}</span>
                 <ModuleSelect modules={modules} value={moduleId} onChange={setModuleId} />
               </div>
             )}
             {!complete && (
-              <div className="space-y-1.5">
-                <Label htmlFor="gq-topics">{t("topics")}</Label>
-                <Textarea id="gq-topics" name="topics" rows={3} />
-              </div>
+              <TextField multiline label={t("topics")} name="topics" rows={3} />
             )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>

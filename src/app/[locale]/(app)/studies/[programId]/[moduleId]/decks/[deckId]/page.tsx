@@ -9,7 +9,10 @@ import { Link } from "@/i18n/navigation"
 import { AddCardForm, GenerateCardsDialog } from "@/components/learn/deck-dialogs"
 import { FlashcardRow } from "@/components/learn/flashcard-row"
 import { ImportCardsButton } from "@/components/learn/import-cards-button"
-import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty-state"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { Layers } from "lucide-react"
 
 export default async function ModuleDeckDetailPage({
   params,
@@ -33,27 +36,41 @@ export default async function ModuleDeckDetailPage({
   const now = new Date()
   const dueCount = deckRow.cards.filter((c) => c.due <= now).length
 
+  const displayName = deckRow.kind === "mistakes" ? t("mistakesName") : deckRow.name
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="bp-title-md m-0">{displayName}</h2>
+        <p className="bp-text-sm m-0 text-muted-foreground">
+          {t("cards", { count: deckRow.cards.length })}
+          {dueCount > 0 && <> · {t("dueCount", { count: dueCount })}</>}
+        </p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="flex-1 text-lg font-semibold">{deckRow.name}</h2>
+        {dueCount > 0 && (
+          <Link
+            href={`${basePath}/decks/${deckRow.id}/study`}
+            className={cn(buttonVariants({ variant: "accent" }), "no-underline")}
+          >
+            {t("studyDue", { count: dueCount })}
+          </Link>
+        )}
         <ImportCardsButton deckId={deckRow.id} />
         <GenerateCardsDialog deckId={deckRow.id} aiAvailable={Boolean(defaultModel)} />
-        {dueCount > 0 && (
-          <Button
-            nativeButton={false}
-            render={<Link href={`${basePath}/decks/${deckRow.id}/study`} />}
-          >
-            {t("study")} ({dueCount})
-          </Button>
-        )}
       </div>
 
-      <ul className="space-y-1.5">
-        {deckRow.cards.map((card) => (
-          <FlashcardRow key={card.id} card={{ id: card.id, front: card.front, back: card.back }} />
-        ))}
-      </ul>
+      <section aria-label={t("cardsInDeck")} className="flex flex-col gap-2">
+        {deckRow.cards.length === 0 ? (
+          <EmptyState icon={Layers} title={t("noCards")} />
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {deckRow.cards.map((card) => (
+              <FlashcardRow key={card.id} card={{ id: card.id, front: card.front, back: card.back }} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <AddCardForm deckId={deckRow.id} />
     </div>
