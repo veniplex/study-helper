@@ -7,7 +7,7 @@
  */
 import { z } from "zod"
 import {
-  BLOOM_LEVELS,
+  COGNITIVE_LEVELS,
   LIMITS,
   LUF_VERSION,
   PATTERN_IDS,
@@ -96,7 +96,7 @@ const inputMeta = {
   scored: z.boolean().optional(),
   points: z.number().positive().max(10).optional(),
   knowledge_element_id: ref64.optional(),
-  level: z.enum(BLOOM_LEVELS).optional(),
+  level: z.enum(COGNITIVE_LEVELS).optional(),
   max_attempts: z.number().int().min(1).max(LIMITS.maxAttempts).optional(),
 }
 

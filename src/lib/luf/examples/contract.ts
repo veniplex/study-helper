@@ -129,7 +129,7 @@ export const contractUnit: LufUnit = {
           structure_hint: "Obersatz, Voraussetzungen, Subsumtion, Ergebnis",
           max_chars: 800,
           knowledge_element_id: "ke_vertrag",
-          level: "evaluate",
+          level: "apply",
         },
         {
           id: "b6",
@@ -156,7 +156,7 @@ export const contractUnit: LufUnit = {
           correct: ["a"],
           feedback: { correct: "Angebot und Annahme sind übereinstimmende Willenserklärungen.", wrong: "Zwei Willenserklärungen müssen sich decken." },
           knowledge_element_id: "ke_vertrag",
-          level: "remember",
+          level: "recall",
         },
       ],
     },

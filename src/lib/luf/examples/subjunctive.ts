@@ -82,7 +82,7 @@ export const subjunctiveUnit: LufUnit = {
           ],
           feedback: { correct: "All four trigger the subjunctive.", wrong: "Each trigger names one kind of idea." },
           knowledge_element_id: "ke_subj",
-          level: "remember",
+          level: "recall",
         },
         {
           id: "b5",

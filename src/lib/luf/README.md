@@ -15,7 +15,7 @@ No React, no database, no network, no `eval`. It runs unchanged on the server an
 
 | Area | Names |
 | --- | --- |
-| Constants | `LUF_VERSION`, `LIMITS`, `BLOCK_TYPES` (and the four family lists), `STEP_KINDS`, `PATTERN_IDS`, `KNOWLEDGE_TYPES`, `BLOOM_LEVELS` |
+| Constants | `LUF_VERSION`, `LIMITS`, `BLOCK_TYPES` (and the four family lists), `STEP_KINDS`, `PATTERN_IDS`, `KNOWLEDGE_TYPES`, `COGNITIVE_LEVELS` |
 | Schema | `unitSchema`, `stepSchema`, `blockSchema`, `blockSchemas`, `variableSchema`, `lufJsonSchema()` |
 | Types | `LufUnit`, `LufStep`, `LufBlock`, `BlockOfType<T>`, `ClosedBlock`, `OpenBlock`, `InputBlock`, `AnswerOf<T>`, `AnswerMap`, `ScoreResult`, `ScorePart`, `PatternId`, `StepKind`, ... |
 | Expressions | `parseExpression`, `evaluate`, `evaluateExpression`, `collectIdentifiers`, `collectBlockRefs`, `collectFunctions`, `staticCheck`, `ExprError` and subclasses |
@@ -59,7 +59,7 @@ Format
 - **Ids.** Block, option, item and step ids match `^[A-Za-z][A-Za-z0-9_-]{0,39}$` and may not equal an `Object.prototype` member (`constructor`, `toString`, ...). Variable names match `^[A-Za-z][A-Za-z0-9_]{0,31}$` and may not be a keyword or function name. Ids are unique unit-wide, including blocks nested in `reveal` and `stepper`.
 - **Required fields.** `prompt` is required for `choice`, `numeric` and all open blocks, optional elsewhere. `feedback` is optional; when present it needs `correct` and `wrong` (`hints` optional, at most 3). Unit `sources` has at least one entry; block-level `sources` are optional (not enforced, see Grounding).
 - **Defaults** (no zod defaults, so fixtures stay faithful; use the helpers): `scored` is true for every input block except `self_explain` (false, per 6.3); `points` 1; `max_attempts` 2. Open blocks are graded once (one attempt, no hints). Their maximum score is the rubric total.
-- **`level`** is one of `remember understand apply analyze evaluate create`.
+- **`level`** is one of `recall understand apply`, the same three values as `COGNITIVE_LEVELS` in `src/lib/model`.
 - **`metadata`** on the unit holds only `unmet_need`.
 - **`choice`**: `multiple` defaults to `correct.length > 1`. Single choice is all or nothing. Multiple choice gives partial credit `max(0, (hits - wrong) / correct.length)`; full credit and `correct` only for the exact set.
 - **`true_false`** statements have an `id`. **`cloze`** gaps are `{ [gapId]: { accept[], options? } }`, `strict` is per block. `strict` also exists on `label` and `table_fill`.

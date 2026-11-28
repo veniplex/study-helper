@@ -118,7 +118,7 @@ export const recursionUnit: LufUnit = {
           gaps: { g1: { accept: ["1", "one"] } },
           feedback: { correct: "That is the base case.", wrong: "Look at the condition in the if statement." },
           knowledge_element_id: "ke_rec",
-          level: "remember",
+          level: "recall",
         },
       ],
     },

@@ -40,7 +40,7 @@ export const productRuleUnit: LufUnit = {
           max_selections: 2,
           feedback: { correct: "That sentence misstates the rule.", wrong: "Look for the sentence that describes what the product rule does." },
           knowledge_element_id: "ke_prod",
-          level: "evaluate",
+          level: "apply",
         },
         {
           id: "b4",

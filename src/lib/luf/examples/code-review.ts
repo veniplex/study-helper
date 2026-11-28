@@ -44,7 +44,7 @@ export const codeReviewUnit: LufUnit = {
             { input: "larger(4, 4)", expected: "4" },
           ],
           knowledge_element_id: "ke_func",
-          level: "create",
+          level: "apply",
         },
       ],
     },

@@ -50,7 +50,7 @@ export const PATTERN_IDS = [
 export const KNOWLEDGE_TYPES = [
   "fact", "concept", "structure", "principle", "procedure", "case", "argument", "production",
 ] as const
-export const BLOOM_LEVELS = ["remember", "understand", "apply", "analyze", "evaluate", "create"] as const
+export const COGNITIVE_LEVELS = ["recall", "understand", "apply"] as const
 
 /** Words in a Markdown string: whitespace separated tokens that contain a letter or digit. */
 export function countWords(md: string): number {

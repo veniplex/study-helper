@@ -57,7 +57,7 @@ export const networkStackUnit: LufUnit = {
           ],
           feedback: { correct: "That is the full stack.", wrong: "Layer 1 is closest to the user, layer 4 closest to the wire." },
           knowledge_element_id: "ke_stack",
-          level: "remember",
+          level: "recall",
         },
         {
           id: "b5",
@@ -100,7 +100,7 @@ export const networkStackUnit: LufUnit = {
           ],
           feedback: { correct: "Every layer has its own protocols.", wrong: "Think of protocols such as TCP, IP, HTTP and Ethernet." },
           knowledge_element_id: "ke_stack",
-          level: "remember",
+          level: "recall",
         },
         {
           id: "b7",
@@ -116,7 +116,7 @@ export const networkStackUnit: LufUnit = {
           dates: { e1: "1969", e2: "1983", e3: "1989", e4: "1993" },
           feedback: { correct: "The stack came first, the web followed.", wrong: "TCP/IP was in place before the web." },
           knowledge_element_id: "ke_history",
-          level: "remember",
+          level: "recall",
         },
       ],
     },

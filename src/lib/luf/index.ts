@@ -2,7 +2,7 @@
  * Learning Unit Framework (LUF) 1.0: schema, expression language, scoring, session state machine,
  * rating mapping and validators. Pure TypeScript: no React, no DB, no network.
  */
-export { LUF_VERSION, LIMITS, BLOCK_TYPES, DISPLAY_BLOCK_TYPES, CLOSED_BLOCK_TYPES, OPEN_BLOCK_TYPES, DYNAMIC_BLOCK_TYPES, STEP_KINDS, PATTERN_IDS, KNOWLEDGE_TYPES, BLOOM_LEVELS, countWords, isValidFormat } from "./limits"
+export { LUF_VERSION, LIMITS, BLOCK_TYPES, DISPLAY_BLOCK_TYPES, CLOSED_BLOCK_TYPES, OPEN_BLOCK_TYPES, DYNAMIC_BLOCK_TYPES, STEP_KINDS, PATTERN_IDS, KNOWLEDGE_TYPES, COGNITIVE_LEVELS, countWords, isValidFormat } from "./limits"
 
 export { unitSchema, stepSchema, blockSchema, blockSchemas, variableSchema, sourceSchema, feedbackSchema, rubricCriterionSchema, lufJsonSchema, VARIABLE_NAME_RE } from "./schema"
 export type * from "./types"
