@@ -1,7 +1,6 @@
-import { FileQuestion } from "lucide-react"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
-import { EmptyState } from "@/components/ui/empty-state"
+import { BentoGrid, Tile, TileEyebrow, TileMeta } from "@/components/bento"
 import { buttonVariants } from "@/components/ui/button"
 
 /**
@@ -14,17 +13,19 @@ export default async function NotFound() {
   const t = await getTranslations("errorPages.notFound")
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center p-6">
-      <EmptyState
-        icon={FileQuestion}
-        title={t("title")}
-        description={t("description")}
-        action={
-          <Link href="/" className={buttonVariants()}>
-            {t("backHome")}
-          </Link>
-        }
-      />
+    <div className="mx-auto w-full max-w-xl px-4 py-8 md:px-0">
+      <BentoGrid>
+        <Tile span="full" className="gap-3">
+          <TileEyebrow>404</TileEyebrow>
+          <h1 className="bp-tile__title m-0">{t("title")}</h1>
+          <TileMeta>{t("description")}</TileMeta>
+          <div className="mt-2 flex">
+            <Link href="/" className={buttonVariants()}>
+              {t("backHome")}
+            </Link>
+          </div>
+        </Tile>
+      </BentoGrid>
     </div>
   )
 }

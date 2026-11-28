@@ -11,7 +11,15 @@
     "thesis": "Abschlussarbeit",
     "settings": "Einstellungen",
     "admin": "Admin",
-    "updateAvailable": "Version {version} ist auf GitHub verfügbar"
+    "updateAvailable": "Version {version} ist auf GitHub verfügbar",
+    "today": "Heute",
+    "courses": "Kurse",
+    "plan": "Plan",
+    "insights": "Einblicke",
+    "ask": "Fragen",
+    "history": "Studienverlauf und Noten",
+    "mainNav": "Hauptnavigation",
+    "skipToContent": "Zum Inhalt springen"
   },
   "theme": {
     "toggle": "Design wechseln",
@@ -39,13 +47,14 @@
     "comingSoon": "Bald verfügbar",
     "moreOptions": "Weitere Optionen",
     "toggleExpand": "Auf- oder zuklappen",
-    "dragHandle": "Verschieben",
-    "resizeSidebar": "Seitenleistenbreite ändern"
+    "dragHandle": "Verschieben"
   },
   "commandPalette": {
     "placeholder": "Suche oder Befehl eingeben …",
     "empty": "Keine Ergebnisse gefunden.",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "title": "Suchen und springen",
+    "description": "Suche Kurse, Materialien und Termine oder springe zu einer Seite."
   },
   "auth": {
     "login": {
@@ -781,8 +790,8 @@
     "breakMinutes": "Pause (Min.)",
     "longBreakMinutes": "Lange P. (Min.)",
     "module": "Modul",
-    "focusDone": "{minutes} Minuten Fokuszeit erfasst. 🎉",
-    "breakDone": "Pause vorbei — weiter geht's!"
+    "focusDone": "{minutes} Minuten Fokuszeit erfasst.",
+    "breakDone": "Pause vorbei. Weiter, wenn du bereit bist."
   },
   "materials": {
     "title": "Materialien",
@@ -1478,13 +1487,16 @@
     "chat": "Chat",
     "thesisPlanner": "Thesis-Planer",
     "moreTools": "Weitere Werkzeuge",
-    "comingSoon": "In Arbeit"
+    "comingSoon": "In Arbeit",
+    "label": "Bereiche des Kurses"
   },
   "errorPages": {
     "boundary": {
       "title": "Etwas ist schiefgelaufen",
       "description": "Diese Seite konnte nicht geladen werden. Meist hilft ein erneuter Versuch.",
-      "retry": "Erneut versuchen"
+      "retry": "Erneut versuchen",
+      "eyebrow": "Fehler",
+      "backHome": "Zu Heute"
     },
     "notFound": {
       "title": "Seite nicht gefunden",
@@ -1494,7 +1506,9 @@
   },
   "offline": {
     "synced": "{count, plural, one {# Offline-Änderung synchronisiert.} other {# Offline-Änderungen synchronisiert.}}",
-    "syncFailed": "{count, plural, one {# Offline-Änderung konnte nicht gespeichert werden.} other {# Offline-Änderungen konnten nicht gespeichert werden.}}"
+    "syncFailed": "{count, plural, one {# Offline-Änderung konnte nicht gespeichert werden.} other {# Offline-Änderungen konnten nicht gespeichert werden.}}",
+    "bannerTitle": "Du bist offline.",
+    "bannerText": "{count, plural, =0 {Änderungen werden auf diesem Gerät gespeichert und synchronisiert, sobald du wieder online bist.} one {# Änderung ist offline gespeichert und wird synchronisiert, sobald du wieder online bist.} other {# Änderungen sind offline gespeichert und werden synchronisiert, sobald du wieder online bist.}}"
   },
   "goals": {
     "cardTitle": "Lernziele",
@@ -1641,5 +1655,47 @@
       "writing-outline": "Gliederung (Schreiben)",
       "writing-sources": "Quellen-Vorschläge (Schreiben)"
     }
+  },
+  "shell": {
+    "more": "Mehr",
+    "openMore": "Mehr: Konto, Einstellungen, Design und Sprache",
+    "appearance": "Darstellung",
+    "language": "Sprache",
+    "version": "Version {version}"
+  },
+  "confirm": {
+    "deleteTitle": "„{name}“ löschen?",
+    "deleteTitleGeneric": "Dieses Element löschen?",
+    "deleteEvent": "Der Termin wird aus deinem Kalender entfernt, bei einer Serie mit allen Terminen. Das lässt sich nicht rückgängig machen.",
+    "deleteOccurrence": "Nur dieser Termin wird entfernt. Der Rest der Serie bleibt."
+  },
+  "courses": {
+    "title": "Kurse",
+    "ects": "{ects} ECTS",
+    "nextExam": "Nächste Prüfung {date}",
+    "noExam": "Noch kein Prüfungstermin",
+    "noModules": "In diesem Semester gibt es noch keine Kurse.",
+    "older": "{count, plural, one {Älteres Semester (#)} other {Ältere Semester (#)}}",
+    "managePrograms": "Studiengänge verwalten",
+    "noProgramTitle": "Noch kein Studiengang",
+    "noProgramText": "Lege deinen Studiengang an, um hier deine Kurse zu sehen.",
+    "noSemestersTitle": "Noch keine Semester",
+    "noSemestersText": "Lege ein Semester an und füge dann deine Kurse hinzu."
+  },
+  "planHub": {
+    "title": "Plan",
+    "viewLabel": "Plan-Ansicht",
+    "studyPlan": "Lernplan",
+    "calendar": "Kalender",
+    "semesterLabel": "Semester",
+    "noSemesterTitle": "Noch kein Semester zum Planen",
+    "noSemesterText": "Lege unter Kurse ein Semester an, um einen Lernplan zu erstellen.",
+    "toCourses": "Zu den Kursen"
+  },
+  "insights": {
+    "title": "Einblicke",
+    "emptyTitle": "Noch nichts zu zeigen",
+    "emptyText": "Sobald du einen Studiengang angelegt und etwas gelernt hast, erscheinen hier deine Statistiken und Noten.",
+    "toCourses": "Zu den Kursen"
   }
 }

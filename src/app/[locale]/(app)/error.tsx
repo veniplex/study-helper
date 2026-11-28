@@ -1,9 +1,10 @@
 "use client"
 
-import { AlertTriangle } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { EmptyState } from "@/components/ui/empty-state"
-import { Button } from "@/components/ui/button"
+import { BentoGrid, Tile, TileEyebrow, TileMeta, TileTitle } from "@/components/bento"
+import { PageHeader } from "@/components/layout/page-header"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Link } from "@/i18n/navigation"
 
 /**
  * Error boundary for the signed-in app. Every route here is database-backed and
@@ -26,22 +27,22 @@ export default function AppError({
   const t = useTranslations("errorPages.boundary")
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <EmptyState
-        icon={AlertTriangle}
-        title={t("title")}
-        description={t("description")}
-        action={
-          <div className="flex flex-col items-center gap-2">
-            <Button onClick={() => unstable_retry()}>{t("retry")}</Button>
-            {/* The digest is the only thing tying this screen to a server log
-                line — production errors carry no message on purpose. */}
-            {error.digest && (
-              <p className="text-muted-foreground font-mono text-xs">{error.digest}</p>
-            )}
-          </div>
-        }
-      />
-    </div>
+    <BentoGrid>
+      <PageHeader title={t("title")} />
+      <Tile span="full" className="gap-3">
+        <TileEyebrow>{t("eyebrow")}</TileEyebrow>
+        <TileTitle>{t("title")}</TileTitle>
+        <TileMeta>{t("description")}</TileMeta>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <Button onClick={() => unstable_retry()}>{t("retry")}</Button>
+          <Link href="/" className={buttonVariants({ variant: "outline" })}>
+            {t("backHome")}
+          </Link>
+        </div>
+        {/* The digest is the only thing tying this screen to a server log
+            line — production errors carry no message on purpose. */}
+        {error.digest && <TileMeta className="font-mono">{error.digest}</TileMeta>}
+      </Tile>
+    </BentoGrid>
   )
 }

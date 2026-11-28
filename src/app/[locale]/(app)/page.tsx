@@ -5,14 +5,11 @@ import { planSession, semesterPlan, studyEvent } from "@/db/schema"
 import { requireSession } from "@/lib/auth/session"
 import { isAiAvailable } from "@/lib/ai/registry"
 import { getDashboardStats, getPreparednessByModule } from "@/lib/learning/stats-server"
-import { getModuleFinalGrades } from "@/lib/studies/grades-server"
 import { getStudyContext } from "@/lib/studies/context"
 import type { MiniCalendarEvent } from "@/app/[locale]/(app)/dashboard-actions"
 import { MiniCalendar } from "@/components/learn/mini-calendar"
 import { TodayFocusCard, type NextExam } from "@/components/learn/today-focus-card"
 import { OnboardingWizard } from "@/components/learn/onboarding-wizard"
-import { SemesterOverviewCard } from "@/components/learn/semester-overview-card"
-import { StatsCard } from "@/components/learn/stats-card"
 import { TodayPlanCard } from "@/components/plan/today-plan-card"
 
 export default async function DashboardPage() {
@@ -21,7 +18,6 @@ export default async function DashboardPage() {
 
   const context = await getStudyContext(session.user.id)
   const activeProgram = context.activeProgram
-  const programInfo = context.programs.find((p) => p.id === activeProgram?.id) ?? null
 
   const activeModuleIdsEarly = context.tree.flatMap((s) => s.modules.map((m) => m.id))
   // split() always yields at least one element, but an empty name would make it "".
@@ -60,7 +56,7 @@ export default async function DashboardPage() {
   // These five don't depend on each other, so they run together. Awaited one by
   // one they formed a waterfall on the most-visited page — which re-renders in
   // full after every session toggle (router.refresh).
-  const [stats, monthEvents, finalGrades, preparedness, userPlans] = await Promise.all([
+  const [stats, monthEvents, preparedness, userPlans] = await Promise.all([
     getDashboardStats(session.user.id),
     db.query.studyEvent.findMany({
       where: and(
@@ -71,7 +67,6 @@ export default async function DashboardPage() {
       orderBy: [asc(studyEvent.startsAt)],
       with: { module: { columns: { name: true, icon: true, color: true } } },
     }),
-    activeProgram ? getModuleFinalGrades(activeProgram.id) : Promise.resolve(new Map()),
     getPreparednessByModule(session.user.id, activeModuleIds),
     db.query.semesterPlan.findMany({
       where: eq(semesterPlan.userId, session.user.id),
@@ -136,9 +131,7 @@ export default async function DashboardPage() {
           0,
           Math.ceil((nextExamRow.startsAt.getTime() - now.getTime()) / 86_400_000)
         ),
-        preparedness: nextExamRow.module
-          ? (preparedness.get(nextExamRow.module.id) ?? null)
-          : null,
+        preparedness: nextExamRow.module ? (preparedness.get(nextExamRow.module.id) ?? null) : null,
       }
     : null
 
@@ -154,14 +147,7 @@ export default async function DashboardPage() {
         nextExam={nextExam}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <StatsCard stats={stats} />
-        <MiniCalendar
-          initialEvents={initialEvents}
-          year={now.getFullYear()}
-          month={now.getMonth()}
-        />
-      </div>
+      <MiniCalendar initialEvents={initialEvents} year={now.getFullYear()} month={now.getMonth()} />
 
       <TodayPlanCard
         items={todayPlanSessions.map((s) => ({
@@ -174,25 +160,6 @@ export default async function DashboardPage() {
           tasks: s.tasks.map((task) => ({ id: task.id, title: task.title, done: task.done })),
         }))}
       />
-
-      {activeProgram && programInfo && (
-        <SemesterOverviewCard
-          programId={activeProgram.id}
-          gradingSystem={programInfo.gradingSystem}
-          targetEcts={programInfo.targetEcts}
-          gradeGoal={programInfo.gradeGoal}
-          currentSemesterId={context.currentSemesterId}
-          semesters={context.tree.map((s) => ({
-            id: s.id,
-            name: s.name,
-            startDate: s.startDate,
-            endDate: s.endDate,
-            modules: s.modules,
-          }))}
-          finalGrades={finalGrades}
-          preparedness={preparedness}
-        />
-      )}
     </div>
   )
 }

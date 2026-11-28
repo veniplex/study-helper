@@ -1,19 +1,13 @@
 "use client"
 
-import { Languages } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { useParams } from "next/navigation"
 import { routing } from "@/i18n/routing"
 import { usePathname, useRouter } from "@/i18n/navigation"
 import { updateLocalePref } from "@/app/[locale]/(app)/settings/actions"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { SegmentedControl } from "@/components/bento"
 
+/** Language switch for the More menu: one segment per locale. */
 export function LocaleSwitcher() {
   const t = useTranslations("locale")
   const locale = useLocale()
@@ -22,6 +16,7 @@ export function LocaleSwitcher() {
   const params = useParams()
 
   function switchTo(nextLocale: string) {
+    if (nextLocale === locale) return
     // Remember the choice for background reminders (push/email). Fire-and-forget
     // — a failure here must not block the UI language switch.
     void updateLocalePref(nextLocale).catch(() => {})
@@ -33,18 +28,11 @@ export function LocaleSwitcher() {
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
-        <Languages className="size-4.5" />
-        <span className="sr-only">{t("switch")}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {routing.locales.map((l) => (
-          <DropdownMenuItem key={l} onClick={() => switchTo(l)} disabled={l === locale}>
-            {t(l)}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <SegmentedControl
+      label={t("switch")}
+      value={locale}
+      onValueChange={switchTo}
+      items={routing.locales.map((l) => ({ value: l, label: t(l) }))}
+    />
   )
 }

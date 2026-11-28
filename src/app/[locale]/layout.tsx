@@ -31,6 +31,8 @@ const geistMono = Geist_Mono({
 
 // Bento Pop `bg` per theme, so the browser chrome matches the page.
 export const viewport: Viewport = {
+  // Lets the floating TabBar sit above the home indicator (env(safe-area-inset-bottom)).
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F6F3FF" },
     { media: "(prefers-color-scheme: dark)", color: "#121019" },

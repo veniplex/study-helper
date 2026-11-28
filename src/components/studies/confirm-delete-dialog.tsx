@@ -1,59 +1,33 @@
 "use client"
 
-import * as React from "react"
-import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 
-/** Shared confirm-delete dialog used by the sidebar and dashboard context menus. */
+/** Confirm-delete for a named item; a thin wrapper over the shared ConfirmDialog. */
 export function ConfirmDeleteDialog({
   open,
   onOpenChange,
   label,
+  consequence,
   onConfirm,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Name of the item that will be deleted. */
   label: string
+  /** Overrides the generic "all contained data will be lost" sentence. */
+  consequence?: string
   onConfirm: () => Promise<void>
 }) {
-  const t = useTranslations("studies")
-  const tCommon = useTranslations("common")
-  const [pending, setPending] = React.useState(false)
-
+  const t = useTranslations("confirm")
+  const tStudies = useTranslations("studies")
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{label}</DialogTitle>
-        </DialogHeader>
-        <p className="text-muted-foreground text-sm">{t("deleteConfirm")}</p>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {tCommon("cancel")}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={async () => {
-              setPending(true)
-              try {
-                await onConfirm()
-                onOpenChange(false)
-              } catch (error) {
-                toast.error(error instanceof Error ? error.message : String(error))
-              } finally {
-                setPending(false)
-              }
-            }}
-          >
-            {pending && <Loader2 className="size-4 animate-spin" />}
-            {tCommon("delete")}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={label ? t("deleteTitle", { name: label }) : t("deleteTitleGeneric")}
+      consequence={consequence ?? tStudies("deleteConfirm")}
+      onConfirm={onConfirm}
+    />
   )
 }

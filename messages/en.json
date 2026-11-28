@@ -11,7 +11,15 @@
     "thesis": "Thesis",
     "settings": "Settings",
     "admin": "Admin",
-    "updateAvailable": "Version {version} is available on GitHub"
+    "updateAvailable": "Version {version} is available on GitHub",
+    "today": "Today",
+    "courses": "Courses",
+    "plan": "Plan",
+    "insights": "Insights",
+    "ask": "Ask",
+    "history": "Study history and grades",
+    "mainNav": "Main navigation",
+    "skipToContent": "Skip to content"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -39,13 +47,14 @@
     "comingSoon": "Coming soon",
     "moreOptions": "More options",
     "toggleExpand": "Expand or collapse",
-    "dragHandle": "Move",
-    "resizeSidebar": "Resize sidebar"
+    "dragHandle": "Move"
   },
   "commandPalette": {
     "placeholder": "Type a search or command …",
     "empty": "No results found.",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "title": "Search and jump to",
+    "description": "Search courses, materials and events, or jump to a page."
   },
   "auth": {
     "login": {
@@ -781,8 +790,8 @@
     "breakMinutes": "Break (min)",
     "longBreakMinutes": "Long br. (min)",
     "module": "Module",
-    "focusDone": "Logged {minutes} minutes of focus time. 🎉",
-    "breakDone": "Break over — back to it!"
+    "focusDone": "Logged {minutes} minutes of focus time.",
+    "breakDone": "Break over. Back to it when you are ready."
   },
   "materials": {
     "title": "Materials",
@@ -1478,13 +1487,16 @@
     "chat": "Chat",
     "thesisPlanner": "Thesis planner",
     "moreTools": "More tools",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "label": "Course sections"
   },
   "errorPages": {
     "boundary": {
       "title": "Something went wrong",
       "description": "This page could not be loaded. Trying again usually helps.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "eyebrow": "Error",
+      "backHome": "Back to today"
     },
     "notFound": {
       "title": "Page not found",
@@ -1494,7 +1506,9 @@
   },
   "offline": {
     "synced": "{count, plural, one {# offline change synced.} other {# offline changes synced.}}",
-    "syncFailed": "{count, plural, one {# offline change could not be saved.} other {# offline changes could not be saved.}}"
+    "syncFailed": "{count, plural, one {# offline change could not be saved.} other {# offline changes could not be saved.}}",
+    "bannerTitle": "You are offline.",
+    "bannerText": "{count, plural, =0 {Changes are saved on this device and sync when you are back online.} one {# change is saved offline and syncs when you are back online.} other {# changes are saved offline and sync when you are back online.}}"
   },
   "goals": {
     "cardTitle": "Learning goals",
@@ -1641,5 +1655,47 @@
       "writing-outline": "Outline (writing)",
       "writing-sources": "Source suggestions (writing)"
     }
+  },
+  "shell": {
+    "more": "More",
+    "openMore": "More: account, settings, theme and language",
+    "appearance": "Appearance",
+    "language": "Language",
+    "version": "Version {version}"
+  },
+  "confirm": {
+    "deleteTitle": "Delete “{name}”?",
+    "deleteTitleGeneric": "Delete this item?",
+    "deleteEvent": "The event is removed from your calendar, including every date of a recurring series. This cannot be undone.",
+    "deleteOccurrence": "Only this date is removed. The rest of the series stays."
+  },
+  "courses": {
+    "title": "Courses",
+    "ects": "{ects} ECTS",
+    "nextExam": "Next exam {date}",
+    "noExam": "No exam date yet",
+    "noModules": "No courses in this semester yet.",
+    "older": "{count, plural, one {Older semester (#)} other {Older semesters (#)}}",
+    "managePrograms": "Manage programs",
+    "noProgramTitle": "No degree program yet",
+    "noProgramText": "Create your degree program to see your courses here.",
+    "noSemestersTitle": "No semesters yet",
+    "noSemestersText": "Add a semester, then add your courses to it."
+  },
+  "planHub": {
+    "title": "Plan",
+    "viewLabel": "Plan view",
+    "studyPlan": "Study plan",
+    "calendar": "Calendar",
+    "semesterLabel": "Semester",
+    "noSemesterTitle": "No semester to plan yet",
+    "noSemesterText": "Add a semester under Courses to build a study plan.",
+    "toCourses": "Go to courses"
+  },
+  "insights": {
+    "title": "Insights",
+    "emptyTitle": "Nothing to show yet",
+    "emptyText": "Once you have a degree program and have studied a bit, your statistics and grades show up here.",
+    "toCourses": "Go to courses"
   }
 }

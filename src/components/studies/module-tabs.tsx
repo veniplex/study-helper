@@ -13,8 +13,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Switch } from "@/components/ui/switch"
-import { cn } from "@/lib/utils"
 
+/**
+ * A course's sub-navigation as Bento content tabs. The tabs scroll sideways on
+ * phones (every target is 44px tall); the "more tools" button stays pinned so it
+ * never scrolls out of reach.
+ */
 export function ModuleTabs({
   basePath,
   aiAvailable,
@@ -43,10 +47,8 @@ export function ModuleTabs({
   }
 
   return (
-    <div className="flex items-stretch border-b">
-      {/* Tabs scroll horizontally; the "more tools" button stays pinned so it
-          never scrolls off-screen on phones (D5). */}
-      <nav className="flex items-center gap-1 overflow-x-auto pb-px">
+    <div className="bp-coursetabs">
+      <nav aria-label={t("label")} className="bp-coursetabs__list">
         {visible.map((tab) => {
           const href = `${basePath}${tab.segment}`
           const active = tab.segment === "" ? pathname === basePath : pathname.startsWith(href)
@@ -55,12 +57,7 @@ export function ModuleTabs({
               key={tab.key}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "border-primary text-foreground"
-                  : "text-muted-foreground hover:text-foreground border-transparent"
-              )}
+              className="bp-coursetabs__item"
             >
               {t(tab.key)}
             </Link>
@@ -70,12 +67,7 @@ export function ModuleTabs({
           <Link
             href="/thesis"
             aria-current={pathname.startsWith("/thesis") ? "page" : undefined}
-            className={cn(
-              "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-              pathname.startsWith("/thesis")
-                ? "border-primary text-foreground"
-                : "text-muted-foreground hover:text-foreground border-transparent"
-            )}
+            className="bp-coursetabs__item"
           >
             {t("thesisPlanner")}
           </Link>
@@ -85,21 +77,17 @@ export function ModuleTabs({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <button
-                type="button"
-                aria-label={t("moreTools")}
-                className="text-muted-foreground hover:text-foreground ml-auto shrink-0 self-center rounded p-2 transition-colors"
-              >
-                <Plus className="size-4" />
-              </button>
+              <button type="button" aria-label={t("moreTools")} className="bp-iconbtn shrink-0" />
             }
-          />
-          <DropdownMenuContent align="end" className="w-56">
+          >
+            <Plus className="size-5" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel>{t("moreTools")}</DropdownMenuLabel>
             {optionalToolKeys.map((key) => (
               <label
                 key={key}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1.5 py-1.5 text-sm"
+                className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2 text-sm"
               >
                 {t(key)}
                 <Switch

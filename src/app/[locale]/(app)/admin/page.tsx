@@ -88,6 +88,7 @@ export default async function AdminUsersPage() {
                   <td className="py-2.5 text-right">
                     <UserActions
                       userId={u.id}
+                      name={u.name}
                       role={u.role ?? "user"}
                       banned={Boolean(u.banned)}
                       isSelf={u.id === session.user.id}

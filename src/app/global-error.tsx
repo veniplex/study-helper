@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import "./globals.css"
 
 /**
@@ -7,11 +8,43 @@ import "./globals.css"
  * no locale has been resolved and no provider is mounted. It replaces the root
  * layout, so it has to bring its own <html>/<body> and styles.
  *
- * Deliberately untranslated — next-intl's provider lives inside the layout that
- * just failed, so any translation lookup here would fail too. Error boundaries
- * are Client Components and cannot export metadata; React's <title> is the
- * supported way to name the tab.
+ * next-intl's provider lives inside the layout that just failed, so any
+ * translation lookup here would fail too. The few strings are kept here in both
+ * languages instead, picked from the browser language (English on the server).
+ * Error boundaries are Client Components and cannot export metadata; React's
+ * <title> is the supported way to name the tab.
  */
+const COPY = {
+  en: {
+    title: "Something went wrong",
+    text: "The app could not start. Trying again usually helps; if it does not, check the server logs.",
+    retry: "Try again",
+  },
+  de: {
+    title: "Etwas ist schiefgelaufen",
+    text: "Die App konnte nicht starten. Ein neuer Versuch hilft meistens; wenn nicht, sieh in den Server-Logs nach.",
+    retry: "Erneut versuchen",
+  },
+} as const
+
+function subscribeNever() {
+  return () => {}
+}
+
+function useBrowserSetting() {
+  const lang = React.useSyncExternalStore(
+    subscribeNever,
+    () => (navigator.language.toLowerCase().startsWith("de") ? "de" : "en"),
+    () => "en"
+  )
+  const dark = React.useSyncExternalStore(
+    subscribeNever,
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+    () => false
+  )
+  return { lang: lang as keyof typeof COPY, dark }
+}
+
 export default function GlobalError({
   error,
   unstable_retry,
@@ -19,25 +52,26 @@ export default function GlobalError({
   error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
+  const { lang, dark } = useBrowserSetting()
+  const copy = COPY[lang]
+
   return (
-    <html lang="en" className="h-full">
-      <body className="flex min-h-full items-center justify-center p-6">
-        <title>Something went wrong</title>
-        <main className="flex flex-col items-center gap-3 text-center">
-          <h1 className="text-lg font-medium">Something went wrong</h1>
-          <p className="text-muted-foreground max-w-sm text-sm">
-            The app failed to start up. Trying again often helps; if it doesn&apos;t, check the
-            server logs.
-          </p>
-          <button
-            onClick={() => unstable_retry()}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-1 rounded-md px-4 py-2 text-sm font-medium"
-          >
-            Try again
-          </button>
-          {error.digest && (
-            <p className="text-muted-foreground font-mono text-xs">{error.digest}</p>
-          )}
+    <html
+      lang={lang}
+      data-theme={dark ? "dark" : "light"}
+      className={dark ? "dark h-full" : "h-full"}
+    >
+      <body className="flex min-h-full items-center justify-center p-4">
+        <title>{copy.title}</title>
+        <main className="bp-tile w-full max-w-md gap-3">
+          <h1 className="bp-tile__title m-0">{copy.title}</h1>
+          <p className="bp-tile__meta m-0">{copy.text}</p>
+          <div className="mt-2 flex">
+            <button type="button" onClick={() => unstable_retry()} className="bp-btn">
+              {copy.retry}
+            </button>
+          </div>
+          {error.digest && <p className="bp-tile__meta m-0 font-mono">{error.digest}</p>}
         </main>
       </body>
     </html>

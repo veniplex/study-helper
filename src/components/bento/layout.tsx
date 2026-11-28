@@ -117,17 +117,19 @@ type TopBarProps = {
   back?: React.ReactNode
   /** Optional trailing element, for example an Avatar. */
   trailing?: React.ReactNode
+  /** Element for the title. h1 by default; use "p" when the page below carries its own h1. */
+  titleAs?: "h1" | "p"
   className?: string
 }
 
-/** Screen header. The title is the page's h1. */
-export function TopBar({ title, eyebrow, back, trailing, className }: TopBarProps) {
+/** Screen header. The title is the page's h1 unless `titleAs` says otherwise. */
+export function TopBar({ title, eyebrow, back, trailing, titleAs: Title = "h1", className }: TopBarProps) {
   return (
     <header className={cn("bp-topbar", className)}>
       {back}
       <div className="bp-topbar__titles">
         {eyebrow && <div className="bp-topbar__eyebrow">{eyebrow}</div>}
-        <h1 className="bp-topbar__title">{title}</h1>
+        <Title className="bp-topbar__title">{title}</Title>
       </div>
       {trailing}
     </header>

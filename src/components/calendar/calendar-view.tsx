@@ -13,7 +13,12 @@ import { Pencil, Sparkles, Trash2 } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { useRouter } from "@/i18n/navigation"
-import { deleteEvent, deleteEventOccurrence, moveEvent } from "@/app/[locale]/(app)/calendar/actions"
+import { useConfirm } from "@/components/confirm-dialog"
+import {
+  deleteEvent,
+  deleteEventOccurrence,
+  moveEvent,
+} from "@/app/[locale]/(app)/calendar/actions"
 import { moveSession } from "@/app/[locale]/(app)/plan/schedule-actions"
 import { EventDialog, type EventData, type ModuleOption } from "./event-dialog"
 import { SessionDialog, type SessionDialogData } from "./session-dialog"
@@ -106,6 +111,8 @@ export function CalendarView({
   const locale = useLocale()
   const t = useTranslations("calendar.filters")
   const tEvent = useTranslations("calendar.event")
+  const tConfirm = useTranslations("confirm")
+  const { confirm, confirmDialog } = useConfirm()
   const tCommon = useTranslations("common")
   const router = useRouter()
   const [selected, setSelected] = React.useState<EventData | null>(null)
@@ -209,6 +216,12 @@ export function CalendarView({
   }
 
   async function deleteById(id: string) {
+    const title = byId.get(id)?.title ?? ""
+    const ok = await confirm({
+      title: title ? tConfirm("deleteTitle", { name: title }) : tConfirm("deleteTitleGeneric"),
+      consequence: tConfirm("deleteEvent"),
+    })
+    if (!ok) return
     try {
       await deleteEvent(id)
       router.refresh()
@@ -218,6 +231,12 @@ export function CalendarView({
   }
 
   async function deleteOccurrence(id: string, occurrenceDate: string) {
+    const title = byId.get(id)?.title ?? ""
+    const ok = await confirm({
+      title: title ? tConfirm("deleteTitle", { name: title }) : tConfirm("deleteTitleGeneric"),
+      consequence: tConfirm("deleteOccurrence"),
+    })
+    if (!ok) return
     try {
       await deleteEventOccurrence(id, occurrenceDate)
       router.refresh()
@@ -412,9 +431,7 @@ export function CalendarView({
               aria-pressed={!hidden.has(key)}
               className={cn(
                 "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors",
-                hidden.has(key)
-                  ? "text-muted-foreground opacity-50"
-                  : "hover:border-foreground/30"
+                hidden.has(key) ? "text-muted-foreground opacity-50" : "hover:border-foreground/30"
               )}
             >
               <span className={cn("size-2 rounded-full", CATEGORY_DOT[key])} />
@@ -502,8 +519,14 @@ export function CalendarView({
             className="bg-popover text-popover-foreground fixed z-50 min-w-40 rounded-lg border p-1 shadow-md ring-1 ring-foreground/10"
             style={{
               // Clamp so the menu stays inside the viewport near the edges.
-              top: Math.min(ctxMenu.y, (typeof window !== "undefined" ? window.innerHeight : 0) - 96),
-              left: Math.min(ctxMenu.x, (typeof window !== "undefined" ? window.innerWidth : 0) - 176),
+              top: Math.min(
+                ctxMenu.y,
+                (typeof window !== "undefined" ? window.innerHeight : 0) - 96
+              ),
+              left: Math.min(
+                ctxMenu.x,
+                (typeof window !== "undefined" ? window.innerWidth : 0) - 176
+              ),
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -548,6 +571,7 @@ export function CalendarView({
             </button>
           </div>
         )}
+        {confirmDialog}
         <EventDialog
           key={selected?.id ?? `new-${selected?.startsAt ?? ""}`}
           modules={modules}

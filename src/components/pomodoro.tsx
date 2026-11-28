@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Pause, Play, RotateCcw, SkipForward, Square, Timer, Volume2, VolumeX, X } from "lucide-react"
+import { createPortal } from "react-dom"
+import { Pause, Play, RotateCcw, SkipForward, Square, Timer, Volume2, VolumeX } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { useRouter } from "@/i18n/navigation"
@@ -9,8 +10,10 @@ import { logStudySession } from "@/app/[locale]/(app)/learn-actions"
 import { ModuleSelect, type ModuleOption } from "@/components/learn/module-select"
 import { POMODORO_START_EVENT } from "@/components/learn/session-start-dialog"
 import { Button } from "@/components/ui/button"
+import { useMediaQuery } from "@/components/layout/use-media-query"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
 const STORAGE_KEY = "studyhelper.pomodoro"
@@ -46,27 +49,22 @@ const DEFAULTS: PersistedState = {
   sound: true,
 }
 
-const PHASE_STYLES: Record<
-  Phase,
-  { text: string; ring: string; pill: string; bar: string }
-> = {
+// Phase colours follow the Bento meanings; the phase is always also written out as a word.
+const PHASE_STYLES: Record<Phase, { ring: string; pill: string; bar: string }> = {
   focus: {
-    text: "text-amber-600 dark:text-amber-400",
-    ring: "stroke-amber-500",
-    pill: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-    bar: "bg-amber-500",
+    ring: "stroke-accent-brand",
+    pill: "bg-tile-peach text-on-tile",
+    bar: "bg-accent-brand",
   },
   break: {
-    text: "text-emerald-600 dark:text-emerald-400",
-    ring: "stroke-emerald-500",
-    pill: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-    bar: "bg-emerald-500",
+    ring: "stroke-success",
+    pill: "bg-tile-mint text-on-tile",
+    bar: "bg-success",
   },
   longBreak: {
-    text: "text-sky-600 dark:text-sky-400",
-    ring: "stroke-sky-500",
-    pill: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
-    bar: "bg-sky-500",
+    ring: "stroke-ink",
+    pill: "bg-tile-sky text-on-tile",
+    bar: "bg-ink",
   },
 }
 
@@ -109,8 +107,24 @@ function beep() {
   }
 }
 
-export function Pomodoro({ modules }: { modules: ModuleOption[] }) {
+/**
+ * The timer. All logic stays mounted for the whole session (so a running phase
+ * completes even in a focused flow); the trigger is a compact chip portalled
+ * into the TopBar's action slot, the panel opens as a Sheet.
+ */
+export function Pomodoro({
+  modules,
+  slot,
+  hideTrigger,
+}: {
+  modules: ModuleOption[]
+  /** The TopBar element that receives the chip; null while there is no TopBar. */
+  slot: HTMLElement | null
+  /** Focused flows have no chrome: keep the timer running, show no chip. */
+  hideTrigger: boolean
+}) {
   const t = useTranslations("pomodoro")
+  const sideSheet = useMediaQuery("(min-width: 768px)")
   const router = useRouter()
   const [state, setState] = React.useState<PersistedState>(DEFAULTS)
   const [now, setNow] = React.useState(() => Date.now())
@@ -150,11 +164,7 @@ export function Pomodoro({ modules }: { modules: ModuleOption[] }) {
       const finishedPhase = s.phase
       const cycle = finishedPhase === "focus" ? s.cycle + 1 : s.phase === "longBreak" ? 0 : s.cycle
       const nextPhase: Phase =
-        finishedPhase === "focus"
-          ? cycle >= CYCLES_PER_ROUND
-            ? "longBreak"
-            : "break"
-          : "focus"
+        finishedPhase === "focus" ? (cycle >= CYCLES_PER_ROUND ? "longBreak" : "break") : "focus"
       const nextMs = phaseMinutes(s, nextPhase) * 60 * 1000
       const nowMs = Date.now()
       // Auto-continue into the next phase. If the tab slept past the target
@@ -179,9 +189,7 @@ export function Pomodoro({ modules }: { modules: ModuleOption[] }) {
             toast.success(t("focusDone", { minutes: s.focusMin }))
             router.refresh()
           })
-          .catch((error) =>
-            toast.error(error instanceof Error ? error.message : String(error))
-          )
+          .catch((error) => toast.error(error instanceof Error ? error.message : String(error)))
       }
       if (!opts?.skip) {
         if (s.sound) beep()
@@ -274,190 +282,197 @@ export function Pomodoro({ modules }: { modules: ModuleOption[] }) {
   const R = 52
   const C = 2 * Math.PI * R
 
+  const chip = (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className={cn("bp-timer", !running && "bp-timer__idle")}
+      data-running={running}
+      data-phase={state.phase}
+      aria-haspopup="dialog"
+    >
+      <Timer className="size-5" aria-hidden="true" />
+      {running && <span>{fmt(remaining)}</span>}
+      <span className="sr-only">
+        {running ? `${t("title")}: ${phaseLabel}, ${fmt(remaining)}` : t("title")}
+      </span>
+    </button>
+  )
+
   return (
     <div className="print:hidden">
-      {/* Floating launcher, stacked above the chat bubble */}
-      <div className="fixed right-5 bottom-20 z-50">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className={cn(
-            "relative flex h-12 items-center gap-1.5 overflow-hidden rounded-full shadow-lg transition-colors",
-            running
-              ? cn("px-4 font-medium", styles.pill)
-              : "bg-background text-foreground hover:bg-accent w-12 justify-center border"
-          )}
+      {slot && !hideTrigger ? createPortal(chip, slot) : null}
+      <Sheet open={open && !hideTrigger} onOpenChange={setOpen}>
+        <SheetContent
+          side={sideSheet ? "right" : "bottom"}
+          className="gap-0 overflow-y-auto p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-sm"
         >
-          {open ? <X className="size-5" /> : <Timer className="size-5" />}
-          {running && !open && (
-            <>
-              <span className="text-sm font-semibold tabular-nums">{fmt(remaining)}</span>
-              <span
-                className={cn("absolute inset-x-0 bottom-0 h-0.5 origin-left", styles.bar)}
-                style={{ transform: `scaleX(${progress})` }}
-              />
-            </>
-          )}
-          <span className="sr-only">{t("title")}</span>
-        </button>
-      </div>
-
-      {open && (
-        <div className="bg-background fixed right-5 bottom-36 z-50 w-[340px] max-w-[calc(100vw-2.5rem)] rounded-xl border p-4 shadow-xl">
+          <SheetTitle className="m-0 mb-4">{t("title")}</SheetTitle>
+          <SheetDescription className="sr-only">{phaseLabel}</SheetDescription>
           <div className="space-y-4">
-          <div className="flex flex-col items-center gap-2">
-            <div className="flex items-center gap-2">
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
-                  styles.pill
-                )}
-              >
-                {phaseLabel}
-              </span>
-              <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                {t("round", { n: state.round })}
-              </span>
-            </div>
-            <div className="relative">
-              <svg width="140" height="140" viewBox="0 0 120 120" className="-rotate-90">
-                <circle
-                  cx="60"
-                  cy="60"
-                  r={R}
-                  fill="none"
-                  strokeWidth="6"
-                  className="stroke-muted"
-                />
-                <circle
-                  cx="60"
-                  cy="60"
-                  r={R}
-                  fill="none"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  className={cn("transition-[stroke-dashoffset] duration-1000 ease-linear", styles.ring)}
-                  strokeDasharray={C}
-                  strokeDashoffset={C * (1 - progress)}
-                />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-3xl font-semibold tabular-nums">
-                {fmt(remaining)}
-              </span>
-            </div>
-            <div className="flex gap-1.5" aria-label={t("cycle", { done: state.cycle, total: CYCLES_PER_ROUND })}>
-              {Array.from({ length: CYCLES_PER_ROUND }, (_, i) => (
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex items-center gap-2">
                 <span
-                  key={i}
                   className={cn(
-                    "size-2 rounded-full",
-                    i < state.cycle ? cn("opacity-100", PHASE_STYLES.focus.bar) : "bg-muted"
+                    "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
+                    styles.pill
                   )}
+                >
+                  {phaseLabel}
+                </span>
+                <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                  {t("round", { n: state.round })}
+                </span>
+              </div>
+              <div className="relative">
+                <svg width="140" height="140" viewBox="0 0 120 120" className="-rotate-90">
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r={R}
+                    fill="none"
+                    strokeWidth="6"
+                    className="stroke-muted"
+                  />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r={R}
+                    fill="none"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    className={cn(
+                      "transition-[stroke-dashoffset] duration-1000 ease-linear",
+                      styles.ring
+                    )}
+                    strokeDasharray={C}
+                    strokeDashoffset={C * (1 - progress)}
+                  />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-3xl font-semibold tabular-nums">
+                  {fmt(remaining)}
+                </span>
+              </div>
+              <div
+                className="flex gap-1.5"
+                aria-label={t("cycle", { done: state.cycle, total: CYCLES_PER_ROUND })}
+              >
+                {Array.from({ length: CYCLES_PER_ROUND }, (_, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "size-2 rounded-full",
+                      i < state.cycle ? cn("opacity-100", PHASE_STYLES.focus.bar) : "bg-muted"
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-1.5">
+              {running ? (
+                <Button variant="outline" size="sm" onClick={pause}>
+                  <Pause className="size-4" />
+                  {t("pause")}
+                </Button>
+              ) : (
+                <Button size="sm" onClick={start} disabled={remaining <= 0}>
+                  <Play className="size-4" />
+                  {t("start")}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title={t("skip")}
+                onClick={() => completePhase({ skip: true })}
+              >
+                <SkipForward className="size-4" />
+                <span className="sr-only">{t("skip")}</span>
+              </Button>
+              <Button variant="ghost" size="icon-sm" title={t("reset")} onClick={reset}>
+                <RotateCcw className="size-4" />
+                <span className="sr-only">{t("reset")}</span>
+              </Button>
+              <Button variant="ghost" size="icon-sm" title={t("stop")} onClick={stop}>
+                <Square className="size-4" />
+                <span className="sr-only">{t("stop")}</span>
+              </Button>
+            </div>
+
+            <div className="grid min-w-0 grid-cols-3 gap-2">
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor="pomo-focus" className="block truncate text-xs">
+                  {t("focusMinutes")}
+                </Label>
+                <Input
+                  id="pomo-focus"
+                  type="number"
+                  min={1}
+                  max={180}
+                  className="h-8"
+                  value={state.focusMin}
+                  onChange={(e) =>
+                    setDuration("focusMin", Math.max(1, Number(e.target.value) || 25))
+                  }
                 />
-              ))}
+              </div>
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor="pomo-break" className="block truncate text-xs">
+                  {t("breakMinutes")}
+                </Label>
+                <Input
+                  id="pomo-break"
+                  type="number"
+                  min={1}
+                  max={60}
+                  className="h-8"
+                  value={state.breakMin}
+                  onChange={(e) =>
+                    setDuration("breakMin", Math.max(1, Number(e.target.value) || 5))
+                  }
+                />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor="pomo-long-break" className="block truncate text-xs">
+                  {t("longBreakMinutes")}
+                </Label>
+                <Input
+                  id="pomo-long-break"
+                  type="number"
+                  min={1}
+                  max={90}
+                  className="h-8"
+                  value={state.longBreakMin}
+                  onChange={(e) =>
+                    setDuration("longBreakMin", Math.max(1, Number(e.target.value) || 15))
+                  }
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center justify-center gap-1.5">
-            {running ? (
-              <Button variant="outline" size="sm" onClick={pause}>
-                <Pause className="size-4" />
-                {t("pause")}
+            <div className="flex items-end gap-2">
+              <div className="flex-1 space-y-1">
+                <Label className="text-xs">{t("module")}</Label>
+                <ModuleSelect
+                  modules={modules}
+                  value={state.moduleId}
+                  onChange={(v) => setState((s) => ({ ...s, moduleId: v }))}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-pressed={state.sound}
+                onClick={() => setState((s) => ({ ...s, sound: !s.sound }))}
+              >
+                {state.sound ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+                <span className="sr-only">{t("sound")}</span>
               </Button>
-            ) : (
-              <Button size="sm" onClick={start} disabled={remaining <= 0}>
-                <Play className="size-4" />
-                {t("start")}
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              title={t("skip")}
-              onClick={() => completePhase({ skip: true })}
-            >
-              <SkipForward className="size-4" />
-              <span className="sr-only">{t("skip")}</span>
-            </Button>
-            <Button variant="ghost" size="icon-sm" title={t("reset")} onClick={reset}>
-              <RotateCcw className="size-4" />
-              <span className="sr-only">{t("reset")}</span>
-            </Button>
-            <Button variant="ghost" size="icon-sm" title={t("stop")} onClick={stop}>
-              <Square className="size-4" />
-              <span className="sr-only">{t("stop")}</span>
-            </Button>
-          </div>
-
-          <div className="grid min-w-0 grid-cols-3 gap-2">
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor="pomo-focus" className="block truncate text-xs">
-                {t("focusMinutes")}
-              </Label>
-              <Input
-                id="pomo-focus"
-                type="number"
-                min={1}
-                max={180}
-                className="h-8"
-                value={state.focusMin}
-                onChange={(e) => setDuration("focusMin", Math.max(1, Number(e.target.value) || 25))}
-              />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor="pomo-break" className="block truncate text-xs">
-                {t("breakMinutes")}
-              </Label>
-              <Input
-                id="pomo-break"
-                type="number"
-                min={1}
-                max={60}
-                className="h-8"
-                value={state.breakMin}
-                onChange={(e) => setDuration("breakMin", Math.max(1, Number(e.target.value) || 5))}
-              />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor="pomo-long-break" className="block truncate text-xs">
-                {t("longBreakMinutes")}
-              </Label>
-              <Input
-                id="pomo-long-break"
-                type="number"
-                min={1}
-                max={90}
-                className="h-8"
-                value={state.longBreakMin}
-                onChange={(e) =>
-                  setDuration("longBreakMin", Math.max(1, Number(e.target.value) || 15))
-                }
-              />
             </div>
           </div>
-
-          <div className="flex items-end gap-2">
-            <div className="flex-1 space-y-1">
-              <Label className="text-xs">{t("module")}</Label>
-              <ModuleSelect
-                modules={modules}
-                value={state.moduleId}
-                onChange={(v) => setState((s) => ({ ...s, moduleId: v }))}
-              />
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-pressed={state.sound}
-              onClick={() => setState((s) => ({ ...s, sound: !s.sound }))}
-            >
-              {state.sound ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-              <span className="sr-only">{t("sound")}</span>
-            </Button>
-          </div>
-          </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </div>
   )
 }

@@ -1,8 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { ChevronRight } from "lucide-react"
 import { eq } from "drizzle-orm"
-import { Link } from "@/i18n/navigation"
 import { getTranslations } from "next-intl/server"
 import { db } from "@/db"
 import { studyModule } from "@/db/schema"
@@ -12,14 +10,15 @@ import { enabledTools } from "@/config/module-tabs"
 import { formatGrade, moduleGrade } from "@/lib/grades"
 import { hasGoal } from "@/lib/studies/goals"
 import { PageContextSetter } from "@/components/ai/page-context"
+import { PageHeader } from "@/components/layout/page-header"
 import { ModuleTabs } from "@/components/studies/module-tabs"
 import { Badge } from "@/components/ui/badge"
 
 const statusVariant = {
   planned: "outline",
-  active: "secondary",
-  passed: "default",
-  failed: "destructive",
+  active: "soft",
+  passed: "mint",
+  failed: "rose",
 } as const
 
 /**
@@ -55,6 +54,7 @@ export default async function ModuleWorkspaceLayout({
   const { programId, moduleId } = await params
   const session = await requireSession()
   const t = await getTranslations("studies")
+  const tNav = await getTranslations("nav")
 
   const mod = await db.query.studyModule.findFirst({
     where: eq(studyModule.id, moduleId),
@@ -82,37 +82,27 @@ export default async function ModuleWorkspaceLayout({
   const aiAvailable = await isAiAvailable()
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="flex flex-col gap-4">
       <PageContextSetter moduleId={mod.id} moduleName={mod.name} />
-      <div>
-        <nav className="text-muted-foreground flex items-center gap-1 text-xs">
-          <Link href="/" className="hover:text-foreground transition-colors">
-            {mod.semester.program.name}
-          </Link>
-          <ChevronRight className="size-3" />
-          <Link href="/" className="hover:text-foreground transition-colors">
-            {mod.semester.name}
-          </Link>
-          <ChevronRight className="size-3" />
-          <span className="text-foreground">{mod.name}</span>
-        </nav>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-heading text-xl font-semibold tracking-tight">
-            {mod.name}
-            {mod.code && <span className="text-muted-foreground ml-2 text-base">{mod.code}</span>}
-          </h1>
-          <Badge variant={statusVariant[mod.status]}>{statusLabels[mod.status]}</Badge>
-          {mod.ects != null && (
-            <span className="text-muted-foreground text-sm">
-              {mod.ects} {t("stats.ects")}
-            </span>
-          )}
-          {grade != null && (
-            <span className="text-sm font-medium">
-              {t("grades.final")}: {formatGrade(grade, mod.semester.program.gradingSystem)}
-            </span>
-          )}
-        </div>
+      <PageHeader
+        title={mod.name}
+        eyebrow={`${mod.semester.program.name} · ${mod.semester.name}`}
+        backHref="/courses"
+        backLabel={tNav("courses")}
+      />
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {mod.code && <span className="text-muted-foreground">{mod.code}</span>}
+        <Badge variant={statusVariant[mod.status]}>{statusLabels[mod.status]}</Badge>
+        {mod.ects != null && (
+          <span className="text-muted-foreground">
+            {mod.ects} {t("stats.ects")}
+          </span>
+        )}
+        {grade != null && (
+          <span className="font-bold">
+            {t("grades.final")}: {formatGrade(grade, mod.semester.program.gradingSystem)}
+          </span>
+        )}
       </div>
       <ModuleTabs
         basePath={`/studies/${programId}/${moduleId}`}
