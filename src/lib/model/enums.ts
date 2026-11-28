@@ -98,6 +98,17 @@ export const TOPIC_STATUSES = ["ok", "thin"] as const
 export type TopicStatus = (typeof TOPIC_STATUSES)[number]
 
 /**
+ * What the learner did to a topic of the map (`PATCH /topics/{id}`). `deleted`
+ * and merged topics stay as tombstones so a rebuild does not bring them back.
+ */
+export const TOPIC_LEARNER_STATES = ["active", "not_relevant", "deleted"] as const
+export type TopicLearnerState = (typeof TOPIC_LEARNER_STATES)[number]
+
+/** Attributes of a topic the learner can edit; a rebuild keeps the edited ones. */
+export const TOPIC_EDIT_FIELDS = ["title", "summary", "order", "parent"] as const
+export type TopicEditField = (typeof TOPIC_EDIT_FIELDS)[number]
+
+/**
  * Every object a polymorphic `owner_type` column can point at. Each table
  * narrows this to the subset it accepts (below).
  */
@@ -183,7 +194,18 @@ export const AI_FUNCTIONS = {
 export type AiFunctionId = keyof typeof AI_FUNCTIONS
 export const AI_FUNCTION_IDS = Object.keys(AI_FUNCTIONS) as AiFunctionId[]
 
-export const AI_JOB_STATUSES = ["queued", "running", "completed", "failed", "canceled"] as const
+/**
+ * `paused` is a budget stop (gateway `budget_exceeded`): the job keeps its
+ * progress and continues when it is resumed. It does not hold the dedupe key.
+ */
+export const AI_JOB_STATUSES = [
+  "queued",
+  "running",
+  "paused",
+  "completed",
+  "failed",
+  "canceled",
+] as const
 export type AiJobStatus = (typeof AI_JOB_STATUSES)[number]
 
 /** Statuses during which an `ai_job.dedupe_key` is held (partial unique index). */

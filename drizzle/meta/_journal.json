@@ -330,6 +330,13 @@
       "when": 1795878794972,
       "tag": "0046_powerful_doctor_strange",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795879733313,
+      "tag": "0047_furry_luke_cage",
+      "breakpoints": true
     }
   ]
 }

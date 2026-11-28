@@ -156,6 +156,13 @@ export type AiJobProgress = {
   total: number
   /** The line the UI shows while the job runs ("Building topic map"). */
   label?: string
+  /**
+   * Machine-readable stage key the UI translates (see `JOB_STAGES` in
+   * `src/lib/jobs/ai-job.ts`), e.g. "building_topic_map".
+   */
+  stage?: string
+  /** Stage details for the UI line, e.g. the topic being processed. */
+  detail?: Record<string, string | number>
 }
 
 export type AiJobUsage = {
