@@ -109,6 +109,7 @@ export function registerJobHandler(name: string, handler: JobHandler): void {
 const HANDLER_MODULES: (() => Promise<unknown>)[] = [
   () => import("@/lib/knowledge/job-handlers"),
   () => import("@/lib/grading/job-handlers"),
+  () => import("@/lib/items/job-handlers"),
 ]
 
 async function handlerFor(name: string): Promise<JobHandler | undefined> {
