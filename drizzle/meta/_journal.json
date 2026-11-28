@@ -344,6 +344,13 @@
       "when": 1795880293081,
       "tag": "0048_warm_blink",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795882518692,
+      "tag": "0049_clumsy_sally_floyd",
+      "breakpoints": true
     }
   ]
 }

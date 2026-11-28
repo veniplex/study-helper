@@ -20,6 +20,7 @@ import { ownModule } from "@/lib/studies/access"
 import { buildTaskDrafts, sourceKey, type TaskGenInput } from "@/lib/plan/tasks"
 import { dueDateField } from "@/lib/plan/task-validation"
 import { markPlanStale } from "@/lib/plan/staleness"
+import { setPlanDayTasksDone } from "@/lib/plan/backwards-server"
 import { toIsoDate } from "@/lib/events/recurrence"
 
 type OwnedModule = Awaited<ReturnType<typeof ownModule>>
@@ -349,4 +350,17 @@ export async function reorderPlanTasks(moduleId: string, orderedIds: string[]) {
   await markStale(mod)
   revalidateModule(mod)
   return { ok: true as const }
+}
+
+/**
+ * Check-off of a task of the backwards plan (`plan_day`): the progress is
+ * stored on the plan day; the course's calendar block follows. The 1.x
+ * counterpart for session plans is `togglePlanTask` / `toggleSession`.
+ */
+export async function togglePlanDayTask(date: string, taskId: string, done: boolean) {
+  const session = await requireSession()
+  z.string().date().parse(date)
+  const res = await setPlanDayTasksDone(session.user.id, date, { taskIds: [taskId] }, done)
+  revalidatePath("/", "layout")
+  return { ok: res.updated > 0 }
 }

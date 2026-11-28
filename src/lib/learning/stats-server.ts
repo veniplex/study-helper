@@ -1,27 +1,28 @@
 import "server-only"
-import { and, count, desc, eq, gte, inArray, isNotNull, lte } from "drizzle-orm"
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 import { db } from "@/db"
-import {
-  deck,
-  flashcard,
-  quiz,
-  quizAttempt,
-  reviewLog,
-  studyModule,
-  studySession,
-  userPrefs,
-} from "@/db/schema"
-import {
-  buildHeatmap,
-  computeStreak,
-  countByDay,
-  mergeDayCounts,
-  minutesLast7Days,
-  weekMinutesByDay,
-  type HeatmapCell,
-} from "./stats"
-import { dayKeyInZone } from "@/lib/today"
-import { getUserTimeZone } from "@/lib/today-server"
+import { deck, planMeta, quiz, quizAttempt, userPrefs } from "@/db/schema"
+import { localDayWindow, resolveZone, shiftDayKey } from "@/lib/practice/day"
+import { getCourseReadiness, getUserTimeZoneSetting } from "@/lib/practice/readiness-server"
+import { getDailyActivity, getDueCounts } from "@/lib/practice/stats"
+import { buildHeatmap, computeStreak, minutesLast7DaysFromDays, weekMinutesByDayFromDays, type HeatmapCell } from "./stats"
+
+/**
+ * Dashboard and course statistics on the 2.0 model. Everything is aggregated
+ * in SQL (no table is loaded into memory), bucketed by the learner's local day
+ * (`user_prefs.time_zone`). Activity comes from `attempt` plus the 1.x
+ * `review_log` / `answer_log` rows that have no attempt yet, via
+ * `getDailyActivity`; due counts from memory states plus not-yet-migrated 1.x
+ * cards, via `getDueCounts`. The exported shapes are the 1.x ones.
+ *
+ * What counts as activity on the heatmap and for the streak, per local day:
+ * card reviews (attempts on cards and 1.x review log rows), finished 1.x quiz
+ * runs, logged study sessions, and answers given natively in the new model
+ * (questions, unit blocks, checks; legacy answer rows are NOT counted per
+ * answer, a quiz run counts once as before). For a user whose data is still all
+ * 1.x this is exactly the 1.x number.
+ */
 
 export type TopModule = {
   id: string
@@ -49,120 +50,108 @@ export type DashboardStats = {
 }
 
 const HEATMAP_WEEKS = 26
+const DAY_MS = 86_400_000
+
+type DayRow = { day: string; n: number; minutes?: number }
+
+/** Per-local-day activity that is not a card review (see the module comment). */
+async function extraActivityByDay(userId: string, since: Date, tz: string) {
+  const day = (col: string) => sql.raw(`to_char((${col} AT TIME ZONE '${tz.replace(/'/g, "''")}')::date, 'YYYY-MM-DD')`)
+  const [quizRuns, sessions, native] = await Promise.all([
+    db.execute(sql`
+      SELECT ${day("started_at")} AS day, count(*)::int AS n
+      FROM quiz_attempt
+      WHERE user_id = ${userId} AND finished_at IS NOT NULL AND started_at >= ${since.toISOString()}::timestamptz
+      GROUP BY 1
+    `) as unknown as Promise<DayRow[]>,
+    db.execute(sql`
+      SELECT ${day("started_at")} AS day, count(*)::int AS n, coalesce(sum(duration_minutes), 0)::int AS minutes
+      FROM study_session
+      WHERE user_id = ${userId} AND started_at >= ${since.toISOString()}::timestamptz
+      GROUP BY 1
+    `) as unknown as Promise<DayRow[]>,
+    db.execute(sql`
+      SELECT ${day("a.attempted_at")} AS day, count(*)::int AS n
+      FROM attempt a LEFT JOIN item i ON a.owner_type = 'item' AND i.id = a.owner_id
+      WHERE a.user_id = ${userId} AND a.attempted_at >= ${since.toISOString()}::timestamptz
+        AND NOT (a.owner_type = 'unit' AND a.block_id IS NULL)
+        AND a.idempotency_key NOT LIKE 'review_log:%' AND a.idempotency_key NOT LIKE 'answer_log:%'
+        AND i.kind IS DISTINCT FROM 'card'
+      GROUP BY 1
+    `) as unknown as Promise<DayRow[]>,
+  ])
+  return { quizRuns, sessions, native }
+}
 
 export async function getDashboardStats(userId: string): Promise<DashboardStats> {
-  // Days are the user's own (user_prefs.time_zone), not the server's.
-  const timeZone = await getUserTimeZone(userId)
-  const keyOf = (d: Date) => dayKeyInZone(d, timeZone)
   const now = new Date()
-  const since = new Date()
-  since.setDate(since.getDate() - HEATMAP_WEEKS * 7)
-  const since30 = new Date(now)
-  since30.setDate(since30.getDate() - 30)
-  const since7 = new Date(now)
-  since7.setDate(since7.getDate() - 7)
+  const timeZone = resolveZone(await getUserTimeZoneSetting(userId))
+  const today = localDayWindow(timeZone, now).dayKey
+  const since = new Date(now.getTime() - HEATMAP_WEEKS * 7 * DAY_MS)
+  const since30 = new Date(now.getTime() - 30 * DAY_MS)
+  const since7 = new Date(now.getTime() - 7 * DAY_MS)
 
-  const [reviews, attempts, sessions, attempts30, dueTodayRows, prefs] = await Promise.all([
-    db.query.reviewLog.findMany({
-      where: and(eq(reviewLog.userId, userId), gte(reviewLog.reviewedAt, since)),
-      columns: { reviewedAt: true },
-    }),
-    db.query.quizAttempt.findMany({
-      where: and(
-        eq(quizAttempt.userId, userId),
-        isNotNull(quizAttempt.finishedAt),
-        gte(quizAttempt.startedAt, since)
-      ),
-      columns: { startedAt: true },
-    }),
-    db.query.studySession.findMany({
-      where: and(eq(studySession.userId, userId), gte(studySession.startedAt, since)),
-      columns: { startedAt: true, durationMinutes: true, moduleId: true },
-    }),
-    db.query.quizAttempt.findMany({
-      where: and(
-        eq(quizAttempt.userId, userId),
-        isNotNull(quizAttempt.finishedAt),
-        gte(quizAttempt.startedAt, since30)
-      ),
-      columns: { score: true },
-    }),
-    db
-      .select({ value: count() })
-      .from(flashcard)
-      .innerJoin(deck, eq(flashcard.deckId, deck.id))
-      .where(and(eq(deck.userId, userId), lte(flashcard.due, now))),
-    db.query.userPrefs.findFirst({
-      where: eq(userPrefs.userId, userId),
-      columns: { weeklyGoalMinutes: true },
-    }),
+  const [activity, extra, week, due, quizAvg, month, weekSess, topRows, prefs] = await Promise.all([
+    getDailyActivity(userId, { from: since, timeZone }),
+    extraActivityByDay(userId, since, timeZone),
+    getDailyActivity(userId, { from: since7, timeZone }),
+    getDueCounts(userId, { now }),
+    db.execute(sql`
+      SELECT avg(score)::float8 AS avg, count(*)::int AS n
+      FROM quiz_attempt
+      WHERE user_id = ${userId} AND finished_at IS NOT NULL AND started_at >= ${since30.toISOString()}::timestamptz
+    `) as unknown as Promise<{ avg: number | null; n: number }[]>,
+    db.execute(sql`
+      SELECT coalesce(sum(duration_minutes), 0)::int AS minutes
+      FROM study_session WHERE user_id = ${userId} AND started_at >= ${since30.toISOString()}::timestamptz
+    `) as unknown as Promise<{ minutes: number }[]>,
+    db.execute(sql`
+      SELECT count(*)::int AS n FROM study_session
+      WHERE user_id = ${userId} AND started_at >= ${since7.toISOString()}::timestamptz
+    `) as unknown as Promise<{ n: number }[]>,
+    db.execute(sql`
+      SELECT s.module_id, sum(s.duration_minutes)::int AS minutes, m.name, m.icon, m.color
+      FROM study_session s JOIN module m ON m.id = s.module_id
+      WHERE s.user_id = ${userId} AND s.started_at >= ${since30.toISOString()}::timestamptz
+      GROUP BY s.module_id, m.name, m.icon, m.color
+      ORDER BY sum(s.duration_minutes) DESC, s.module_id
+      LIMIT 1
+    `) as unknown as Promise<{ module_id: string; minutes: number; name: string; icon: string | null; color: string | null }[]>,
+    db.query.userPrefs.findFirst({ where: eq(userPrefs.userId, userId), columns: { weeklyGoalMinutes: true } }),
   ])
 
-  const counts = mergeDayCounts(
-    countByDay(
-      reviews.map((r) => r.reviewedAt),
-      keyOf
-    ),
-    countByDay(
-      attempts.map((a) => a.startedAt),
-      keyOf
-    ),
-    countByDay(
-      sessions.map((s) => s.startedAt),
-      keyOf
-    )
-  )
-  const today = keyOf(now)
-  const dueToday = dueTodayRows[0]?.value ?? 0
+  const counts = new Map<string, number>()
+  const add = (day: string, n: number) => counts.set(day, (counts.get(day) ?? 0) + n)
+  for (const a of activity) add(a.day, a.reviews)
+  for (const r of extra.quizRuns) add(r.day, r.n)
+  for (const r of extra.sessions) add(r.day, r.n)
+  for (const r of extra.native) add(r.day, r.n)
+  const active = [...counts].filter(([, n]) => n > 0).map(([d]) => d)
 
-  // Average quiz score (last 30 days).
-  const scores = attempts30.map((a) => Number(a.score ?? 0))
-  const avgQuizScore30d = scores.length
-    ? Math.round(scores.reduce((s, v) => s + v, 0) / scores.length)
-    : null
-
-  // Study minutes and sessions in the recent windows.
-  const monthMinutes = sessions
-    .filter((s) => s.startedAt >= since30)
-    .reduce((sum, s) => sum + s.durationMinutes, 0)
-  const weekSessions = sessions.filter((s) => s.startedAt >= since7).length
-
-  // Top module by study minutes (last 30 days).
-  const byModule = new Map<string, number>()
-  for (const s of sessions) {
-    if (!s.moduleId || s.startedAt < since30) continue
-    byModule.set(s.moduleId, (byModule.get(s.moduleId) ?? 0) + s.durationMinutes)
-  }
-  let topModule: TopModule | null = null
-  if (byModule.size > 0) {
-    // byModule.size > 0 checked above, so the sorted list has a first entry.
-    const [topId, minutes] = [...byModule.entries()].sort((a, b) => b[1]! - a[1]!)[0]!
-    const mod = await db.query.studyModule.findFirst({
-      where: eq(studyModule.id, topId),
-      columns: { id: true, name: true, icon: true, color: true },
-    })
-    if (mod) topModule = { ...mod, minutes }
-  }
-
+  const minutesByDay = new Map(extra.sessions.map((s) => [s.day, s.minutes ?? 0]))
+  const top = topRows[0]
+  const avg = quizAvg[0]?.avg
   return {
-    streak: computeStreak(counts.keys(), today),
-    weekMinutes: minutesLast7Days(sessions, today, keyOf),
-    weekByDay: weekMinutesByDay(sessions, today, keyOf),
-    weekReviews: reviews.filter((r) => r.reviewedAt >= since7).length,
+    streak: computeStreak(active, today),
+    weekMinutes: minutesLast7DaysFromDays(minutesByDay, today),
+    weekByDay: weekMinutesByDayFromDays(minutesByDay, today),
+    weekReviews: week.reduce((s, d) => s + d.reviews, 0),
     heatmap: buildHeatmap(counts, today, HEATMAP_WEEKS),
-    dueToday,
-    avgQuizScore30d,
-    monthMinutes,
-    weekSessions,
-    topModule,
+    dueToday: due.dueNow,
+    avgQuizScore30d: avg == null || (quizAvg[0]?.n ?? 0) === 0 ? null : Math.round(avg),
+    monthMinutes: month[0]?.minutes ?? 0,
+    weekSessions: weekSess[0]?.n ?? 0,
+    topModule: top ? { id: top.module_id, name: top.name, icon: top.icon, color: top.color, minutes: top.minutes } : null,
     weeklyGoalMinutes: prefs?.weeklyGoalMinutes ?? null,
   }
 }
 
 /**
- * Heuristic exam-preparedness score (0–100) per module, from the latest quiz
- * score per quiz (60%) and the share of flashcards in FSRS review state (40%).
- * null when there is no learning data yet.
+ * Exam-preparedness score (0-100) per course. Courses with knowledge elements:
+ * the readiness of the memory model (`getCourseReadiness`, FSRS retrievability
+ * averaged over the elements). Courses without: the 1.x heuristic from the
+ * latest quiz score per quiz (60%) and the share of flashcards in FSRS review
+ * state (40%). null when there is no learning data yet.
  */
 export async function getPreparednessByModule(
   userId: string,
@@ -172,9 +161,17 @@ export async function getPreparednessByModule(
   if (moduleIds.length === 0) return result
   for (const id of moduleIds) result.set(id, null)
 
+  const legacy: string[] = []
+  for (const moduleId of moduleIds) {
+    const r = await getCourseReadiness(userId, moduleId)
+    if (r?.source === "memory" && r.summary.readiness != null) result.set(moduleId, Math.round(r.summary.readiness * 100))
+    else legacy.push(moduleId)
+  }
+  if (legacy.length === 0) return result
+
   const [quizzes, decks] = await Promise.all([
     db.query.quiz.findMany({
-      where: and(eq(quiz.userId, userId), inArray(quiz.moduleId, moduleIds)),
+      where: and(eq(quiz.userId, userId), inArray(quiz.moduleId, legacy)),
       columns: { id: true, moduleId: true },
       with: {
         attempts: {
@@ -186,20 +183,18 @@ export async function getPreparednessByModule(
       },
     }),
     db.query.deck.findMany({
-      where: and(eq(deck.userId, userId), inArray(deck.moduleId, moduleIds)),
+      where: and(eq(deck.userId, userId), inArray(deck.moduleId, legacy)),
       columns: { id: true, moduleId: true },
       with: { cards: { columns: { state: true } } },
     }),
   ])
 
-  for (const moduleId of moduleIds) {
+  for (const moduleId of legacy) {
     const scores = quizzes
       .filter((q) => q.moduleId === moduleId && q.attempts.length > 0)
       .map((q) => Number(q.attempts[0]!.score ?? 0)) // filtered on attempts.length > 0
     const cards = decks.filter((d) => d.moduleId === moduleId).flatMap((d) => d.cards)
-    const quizFactor = scores.length
-      ? scores.reduce((a, b) => a + b, 0) / scores.length / 100
-      : null
+    const quizFactor = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length / 100 : null
     const cardFactor = cards.length ? cards.filter((c) => c.state >= 2).length / cards.length : null
 
     if (quizFactor == null && cardFactor == null) continue
@@ -220,30 +215,13 @@ export type ModuleStats = {
 }
 
 export async function getModuleStats(userId: string, moduleId: string): Promise<ModuleStats> {
-  const decks = await db.query.deck.findMany({
-    where: and(eq(deck.userId, userId), eq(deck.moduleId, moduleId)),
-    columns: { id: true },
-  })
-  const deckIds = decks.map((d) => d.id)
-
-  const now = new Date()
-  const [dueRows, quizzes, sessions] = await Promise.all([
-    // Counted in SQL: imported Anki decks can hold tens of thousands of cards,
-    // and only the number of due ones is used.
-    deckIds.length === 0
-      ? Promise.resolve([])
-      : db
-          .select({ value: count() })
-          .from(flashcard)
-          .where(and(inArray(flashcard.deckId, deckIds), lte(flashcard.due, now))),
-    db.query.quiz.findMany({
-      where: and(eq(quiz.userId, userId), eq(quiz.moduleId, moduleId)),
-      columns: { id: true },
-    }),
-    db.query.studySession.findMany({
-      where: and(eq(studySession.userId, userId), eq(studySession.moduleId, moduleId)),
-      columns: { durationMinutes: true },
-    }),
+  const [due, quizzes, minutes] = await Promise.all([
+    getDueCounts(userId),
+    db.query.quiz.findMany({ where: and(eq(quiz.userId, userId), eq(quiz.moduleId, moduleId)), columns: { id: true } }),
+    db.execute(sql`
+      SELECT coalesce(sum(duration_minutes), 0)::int AS minutes
+      FROM study_session WHERE user_id = ${userId} AND module_id = ${moduleId}
+    `) as unknown as Promise<{ minutes: number }[]>,
   ])
 
   let lastQuizScore: number | null = null
@@ -252,10 +230,7 @@ export async function getModuleStats(userId: string, moduleId: string): Promise<
       where: and(
         eq(quizAttempt.userId, userId),
         isNotNull(quizAttempt.finishedAt),
-        inArray(
-          quizAttempt.quizId,
-          quizzes.map((q) => q.id)
-        )
+        inArray(quizAttempt.quizId, quizzes.map((q) => q.id))
       ),
       orderBy: [desc(quizAttempt.startedAt)],
       columns: { score: true },
@@ -264,8 +239,83 @@ export async function getModuleStats(userId: string, moduleId: string): Promise<
   }
 
   return {
-    dueCards: dueRows[0]?.value ?? 0,
+    dueCards: due.byModule.find((m) => m.moduleId === moduleId)?.dueNow ?? 0,
     lastQuizScore,
-    totalMinutes: sessions.reduce((sum, s) => sum + s.durationMinutes, 0),
+    totalMinutes: minutes[0]?.minutes ?? 0,
   }
+}
+
+// ---- calibration and readiness over the week (additive, for Insights) -----------------
+
+export type CalibrationStats = {
+  /** Attempts where the learner said "sure". */
+  sureAnswers: number
+  /** Of those, how many were not fully correct. */
+  sureWrong: number
+  /** sureWrong / sureAnswers; null without "sure" answers. */
+  sureWrongShare: number | null
+}
+
+/** Calibration of the last `days` days: the share of "sure" answers that were wrong (7.4). */
+export async function getCalibrationStats(userId: string, opts: { days?: number; now?: Date } = {}): Promise<CalibrationStats> {
+  const since = new Date((opts.now ?? new Date()).getTime() - (opts.days ?? 7) * DAY_MS)
+  const rows = (await db.execute(sql`
+    SELECT count(*)::int AS sure, count(*) FILTER (WHERE a.score < a.max_score)::int AS wrong
+    FROM attempt a
+    WHERE a.user_id = ${userId} AND a.confidence = 'sure' AND a.score IS NOT NULL AND a.max_score > 0
+      AND a.attempted_at >= ${since.toISOString()}::timestamptz
+  `)) as unknown as { sure: number; wrong: number }[]
+  const sure = rows[0]?.sure ?? 0
+  const wrong = rows[0]?.wrong ?? 0
+  return { sureAnswers: sure, sureWrong: wrong, sureWrongShare: sure > 0 ? wrong / sure : null }
+}
+
+/**
+ * Stores today's readiness per course (once per local day, idempotent) so the
+ * change over the week can be shown later: past readiness cannot be recomputed
+ * from the current memory states.
+ */
+export async function recordReadinessSnapshot(userId: string, moduleIds: string[], now: Date = new Date()): Promise<void> {
+  if (moduleIds.length === 0) return
+  const day = localDayWindow(await getUserTimeZoneSetting(userId), now).dayKey
+  const byModule: Record<string, number | null> = {}
+  for (const id of moduleIds) {
+    const r = await getCourseReadiness(userId, id, { at: now })
+    byModule[id] = r?.source === "memory" ? r.summary.readiness : null
+  }
+  await db
+    .insert(planMeta)
+    .values({ userId, kind: "readiness", key: day, data: { kind: "readiness", day, byModule } })
+    .onConflictDoUpdate({
+      target: [planMeta.userId, planMeta.kind, planMeta.key],
+      set: { data: { kind: "readiness", day, byModule }, updatedAt: new Date() },
+    })
+}
+
+/**
+ * Readiness now and its change over the last week per course (points as a
+ * 0..1 difference), from the daily snapshots; the change is null while there
+ * is no snapshot from 6 to 14 days ago.
+ */
+export async function getReadinessChange(
+  userId: string,
+  moduleIds: string[],
+  now: Date = new Date()
+): Promise<Map<string, { readiness: number | null; change: number | null }>> {
+  const day = localDayWindow(await getUserTimeZoneSetting(userId), now).dayKey
+  const out = new Map<string, { readiness: number | null; change: number | null }>()
+  const rows = await db
+    .select({ key: planMeta.key, data: planMeta.data })
+    .from(planMeta)
+    .where(and(eq(planMeta.userId, userId), eq(planMeta.kind, "readiness")))
+  const old = rows
+    .filter((r) => r.key <= shiftDayKey(day, -6) && r.key >= shiftDayKey(day, -14))
+    .sort((a, b) => (a.key < b.key ? 1 : -1))[0]
+  for (const moduleId of moduleIds) {
+    const r = await getCourseReadiness(userId, moduleId, { at: now })
+    const readiness = r?.source === "memory" ? r.summary.readiness : null
+    const before = old?.data.kind === "readiness" ? (old.data.byModule[moduleId] ?? null) : null
+    out.set(moduleId, { readiness, change: readiness != null && before != null ? readiness - before : null })
+  }
+  return out
 }

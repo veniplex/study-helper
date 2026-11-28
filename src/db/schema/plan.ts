@@ -6,12 +6,16 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
 } from "drizzle-orm/pg-core"
 import { relations } from "drizzle-orm"
 import { moduleGoal, studyModule } from "./studies"
 import { semesterPlan } from "./semester-plan"
+import { user } from "./auth"
+import type { CoursePlan } from "@/lib/plan/backwards"
+import type { RebalanceSummary } from "@/lib/plan/rebalance"
 
 const id = () =>
   text("id")
@@ -44,6 +48,8 @@ export type PlanTaskSource = {
  * category placed in the session.
  */
 export type PlanSessionKind = "study" | "review" | "cards"
+
+export type PlanSessionOrigin = "sessions" | "backwards"
 
 /**
  * Per-module planning preferences (the "content layer" knobs a student tweaks).
@@ -94,6 +100,13 @@ export const planSession = pgTable(
     durationMinutes: integer("duration_minutes").notNull(),
     /** What this block is for (study | review | cards) — majority task category. */
     kind: text("kind").$type<PlanSessionKind>().notNull().default("study"),
+    /**
+     * `sessions` = produced by the 1.x session scheduler; `backwards` = a
+     * calendar block projected from the backwards plan (`plan_day`) of a course
+     * with knowledge elements. Backwards blocks are regenerated from `plan_day`
+     * and carry no `plan_task` rows; checking one off marks its `plan_day` tasks.
+     */
+    origin: text("origin").$type<PlanSessionOrigin>().notNull().default("sessions"),
     /** Student-fixed → the scheduler keeps it as-is and plans around it. */
     pinned: boolean("pinned").notNull().default(false),
     done: boolean("done").notNull().default(false),
@@ -172,3 +185,30 @@ export const planTaskRelations = relations(planTask, ({ one }) => ({
     references: [planSession.id],
   }),
 }))
+
+/**
+ * Small per-user plan state that is not a plan day: the backwards plan's
+ * per-course summary and last rebalance (`kind = 'plan'`, `key` = semester id)
+ * and the cached F20 insight narrative (`kind = 'insight'`, `key` =
+ * "<iso week>:<locale>") and daily readiness snapshots (`kind = 'readiness'`,
+ * `key` = local day). Derived data, safe to delete (it is recomputed).
+ */
+export type PlanMetaData =
+  | { kind: "plan"; generatedAt: string; today: string; courses: CoursePlan[]; rebalance: RebalanceSummary | null }
+  | { kind: "insight"; generatedAt: string; source: "model" | "template"; payload: unknown }
+  /** Daily readiness snapshot per course (0..1 or null), for "readiness change over the week". */
+  | { kind: "readiness"; day: string; byModule: Record<string, number | null> }
+
+export const planMeta = pgTable(
+  "plan_meta",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"plan" | "insight" | "readiness">().notNull(),
+    key: text("key").notNull(),
+    data: jsonb("data").$type<PlanMetaData>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.key] })]
+)

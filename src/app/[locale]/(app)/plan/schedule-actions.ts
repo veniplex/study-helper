@@ -13,11 +13,14 @@ import { expandAbsences } from "@/lib/plan/absences"
 import { expandOccurrences, toIsoDate } from "@/lib/events/recurrence"
 import { reviewDays } from "@/lib/plan/tasks"
 import { collectReplannableTasks } from "@/lib/plan/replan"
+import { generateConceptPlan, setPlanDayTasksDone } from "@/lib/plan/backwards-server"
+import type { RebalanceReason } from "@/lib/plan/rebalance"
 import {
   computeSchedule,
   DEFAULT_SCHEDULE_CONFIG,
   type ScheduleInput,
   type ScheduleModuleInput,
+  type ScheduleWarning,
   type TaskCategory,
 } from "@/lib/plan/scheduler"
 
@@ -46,8 +49,15 @@ function categoryOf(source: PlanTaskSource): TaskCategory {
  * deterministic scheduler, then replaces future non-pinned, non-done sessions
  * in a transaction. Past sessions, pinned sessions and done sessions are kept
  * (and fed to the scheduler as fixed blockers). Returns the scheduler warnings.
+ *
+ * Courses with a topic map and knowledge elements follow the backwards plan
+ * instead (`generateConceptPlan`, stored in `plan_day` and projected into
+ * calendar blocks of origin `backwards`); they are planned first and their
+ * blocks are fixed blockers for the 1.x scheduler. Courses without knowledge
+ * elements keep the session plan below. Same call, same return shape, plus
+ * `rebalance` (what changed, machine readable) when a concept course exists.
  */
-export async function recomputeSchedule(semesterId: string) {
+export async function recomputeSchedule(semesterId: string, opts: { reason?: RebalanceReason } = {}) {
   const session = await requireSession()
   await ownSemester(semesterId, session.user.id)
 
@@ -56,17 +66,31 @@ export async function recomputeSchedule(semesterId: string) {
   })
   if (!plan) actionError("PLAN_NO_AVAILABILITY")
 
+  const concept = await generateConceptPlan(session.user.id, semesterId, { reason: opts.reason })
+  const conceptIds = new Set(concept.conceptModuleIds)
+  const conceptWarnings: ScheduleWarning[] = concept.ok
+    ? concept.plan.courses
+        .filter((c) => c.shortfall)
+        .map((c) => ({
+          kind: "no_capacity" as const,
+          moduleId: c.moduleId,
+          message: `Not enough capacity for module ${c.moduleId}: ${c.shortfall!.minutes} minutes do not fit before ${c.examDate}.`,
+        }))
+    : []
+  const rebalance = concept.ok ? concept.rebalance : null
+
   const modules = await db.query.studyModule.findMany({
     where: (m, { eq: e }) => e(m.semesterId, semesterId),
     columns: { id: true },
   })
-  const moduleIds = modules.map((m) => m.id)
+  const moduleIds = modules.map((m) => m.id).filter((id) => !conceptIds.has(id))
   if (moduleIds.length === 0) {
     await db
       .update(semesterPlan)
-      .set({ staleAt: null, lastWarnings: [], generatedAt: new Date() })
+      .set({ staleAt: null, lastWarnings: conceptWarnings, generatedAt: new Date() })
       .where(eq(semesterPlan.id, plan.id))
-    return { ok: true as const, warnings: [] }
+    revalidatePath("/", "layout")
+    return { ok: true as const, warnings: conceptWarnings, rebalance }
   }
 
   const now = new Date()
@@ -96,7 +120,7 @@ export async function recomputeSchedule(semesterId: string) {
     // Pinned / done future sessions are kept and treated as fixed blockers.
     db.query.planSession.findMany({
       where: and(eq(planSession.semesterPlanId, plan.id), gte(planSession.date, today)),
-      columns: { id: true, date: true, startTime: true, durationMinutes: true, pinned: true, done: true },
+      columns: { id: true, date: true, startTime: true, durationMinutes: true, pinned: true, done: true, origin: true },
     }),
   ])
 
@@ -194,7 +218,7 @@ export async function recomputeSchedule(semesterId: string) {
 
   // Kept future sessions (loaded above) are treated as fixed blockers.
   const pinnedSessions = keptSessions
-    .filter((s) => s.pinned || s.done)
+    .filter((s) => s.pinned || s.done || s.origin === "backwards")
     .map((s) => ({ date: s.date, startTime: s.startTime, durationMinutes: s.durationMinutes }))
 
   const cfg = {
@@ -231,7 +255,8 @@ export async function recomputeSchedule(semesterId: string) {
           eq(planSession.semesterPlanId, plan.id),
           gte(planSession.date, today),
           eq(planSession.pinned, false),
-          eq(planSession.done, false)
+          eq(planSession.done, false),
+          eq(planSession.origin, "sessions")
         )
       )
     for (const s of result.sessions) {
@@ -259,10 +284,15 @@ export async function recomputeSchedule(semesterId: string) {
   // Plan is fresh again: clear staleness, persist warnings, stamp generatedAt.
   await db
     .update(semesterPlan)
-    .set({ generatedAt: new Date(), staleAt: null, lastWarnings: result.warnings })
+    .set({ generatedAt: new Date(), staleAt: null, lastWarnings: [...result.warnings, ...conceptWarnings] })
     .where(eq(semesterPlan.id, plan.id))
   revalidatePath("/", "layout")
-  return { ok: true as const, warnings: result.warnings, sessions: result.sessions.length }
+  return {
+    ok: true as const,
+    warnings: [...result.warnings, ...conceptWarnings],
+    sessions: result.sessions.length,
+    rebalance,
+  }
 }
 
 /** Alias of {@link recomputeSchedule}; the scheduler always anchors at today. */
@@ -310,6 +340,11 @@ export async function toggleSession(sessionId: string, done: boolean) {
     await tx.update(planSession).set({ done }).where(eq(planSession.id, sessionId))
     await tx.update(planTask).set({ done }).where(eq(planTask.sessionId, sessionId))
   })
+  // A calendar block of the backwards plan has no plan_task rows: its plan_day
+  // tasks of that course and day carry the progress.
+  if (row.origin === "backwards") {
+    await setPlanDayTasksDone(session.user.id, row.date, { moduleId: row.moduleId }, done)
+  }
   // Auto-replan so the freed/blocked capacity is reflected. Never let a
   // scheduling hiccup fail the toggle itself.
   try {

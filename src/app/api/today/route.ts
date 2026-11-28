@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { getSession } from "@/lib/auth/session"
-import { getTodayQueue } from "@/lib/practice/today-server"
+import { getTodayQueueWithPlan } from "@/lib/today-server"
 
 /**
  * GET /api/today — the session queue for the learner's local today (concept
@@ -10,6 +10,6 @@ import { getTodayQueue } from "@/lib/practice/today-server"
 export async function GET() {
   const session = await getSession()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const queue = await getTodayQueue(session.user.id)
+  const queue = await getTodayQueueWithPlan(session.user.id)
   return NextResponse.json(queue, { headers: { "Cache-Control": "private, no-store" } })
 }

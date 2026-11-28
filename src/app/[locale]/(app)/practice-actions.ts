@@ -16,7 +16,7 @@ import { isClosedBlock, scoreBlock, type LufBlock } from "@/lib/luf"
 import { ATTEMPT_CONFIDENCES, type QuestionPayload } from "@/lib/model"
 import { completeUnit, recordAttempt } from "@/lib/practice/attempts"
 import { disputeGrading, selfGrade } from "@/lib/practice/grading"
-import { getTodayQueue as loadTodayQueue } from "@/lib/practice/today-server"
+import { getTodayQueueWithPlan as loadTodayQueue } from "@/lib/today-server"
 
 const isoTime = z.iso.datetime({ offset: true })
 
