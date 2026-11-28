@@ -26,6 +26,7 @@ export const QUEUE_REINGEST_MATERIALS_DEAD = "reingest-materials-dead"
 /** Generic runner of AI functions backed by an `ai_job` row (src/lib/jobs/ai-job.ts). */
 export const QUEUE_AI_JOB = "ai-job"
 export const QUEUE_AI_JOB_DEAD = "ai-job-dead"
+export { QUEUE_V2_MIGRATION }
 
 /**
  * Lease of an AI job. Long (a course of hundreds of topics takes hours), with a
