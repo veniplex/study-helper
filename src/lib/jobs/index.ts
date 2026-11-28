@@ -1,6 +1,7 @@
 import "server-only"
 import { PgBoss } from "pg-boss"
 import { env } from "@/lib/env"
+import { QUEUE_V2_MIGRATION, handleV2MigrationJobs, type V2MigrationPayload } from "./v2-migration"
 
 const globalForBoss = globalThis as unknown as { boss?: Promise<PgBoss> }
 
@@ -73,6 +74,7 @@ const ALL_QUEUES = [
   QUEUE_SWEEP_ORPHAN_FILES,
   QUEUE_REINGEST_MATERIALS,
   QUEUE_AI_JOB,
+  QUEUE_V2_MIGRATION,
 ]
 
 /** Payload for the orphan-file sweep: storage paths whose material rows were
@@ -160,6 +162,8 @@ export async function registerWorkers(boss: PgBoss): Promise<void> {
     const { runAiJob } = await import("./ai-job")
     for (const job of jobs) await runAiJob(job.data.aiJobId)
   })
+
+  await boss.work<V2MigrationPayload>(QUEUE_V2_MIGRATION, handleV2MigrationJobs)
 
   await boss.work<{ aiJobId: string }>(QUEUE_AI_JOB_DEAD, async (jobs) => {
     const { failStuckAiJob } = await import("./ai-job")
