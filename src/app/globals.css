@@ -6,6 +6,7 @@
 @import "../styles/bento-tokens.css";
 @import "../styles/bento-pop.css" layer(components);
 @import "../styles/bento-extensions.css" layer(components);
+@import "../styles/luf.css" layer(components);
 
 @custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
 

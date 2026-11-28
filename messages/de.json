@@ -1702,5 +1702,211 @@
     "emptyTitle": "Noch nichts zu zeigen",
     "emptyText": "Sobald du einen Studiengang angelegt und etwas gelernt hast, erscheinen hier deine Statistiken und Noten.",
     "toCourses": "Zu den Kursen"
+  },
+  "luf": {
+    "badge": "Interaktive Einheit",
+    "step": "Schritt {n} von {m}",
+    "primary": {
+      "check": "Prüfen",
+      "next": "Weiter",
+      "finish": "Abschließen"
+    },
+    "finished": {
+      "badge": "Geschafft",
+      "title": "Einheit abgeschlossen",
+      "score": "Punkte",
+      "scoreValue": "{score, number} von {max, number}",
+      "percent": "Richtig",
+      "time": "Zeit"
+    },
+    "state": {
+      "correct": "Richtig",
+      "partly": "Teilweise richtig",
+      "wrong": "Noch nicht ganz",
+      "correctAnswer": "Richtige Antwort"
+    },
+    "feedback": {
+      "points": "{score, number} von {max, number} Punkten",
+      "tryAgain": "{count, plural, one {Du hast noch einen Versuch. Ändere deine Antwort, um erneut zu prüfen.} other {Du hast noch # Versuche. Ändere deine Antwort, um erneut zu prüfen.}}",
+      "hints": "Hinweise",
+      "hint": "Hinweis {n}:"
+    },
+    "source": {
+      "label": "Quellen",
+      "fallback": "Quelle"
+    },
+    "blockType": {
+      "text": "Text",
+      "callout": "Hinweis",
+      "figure": "Abbildung",
+      "formula": "Formel",
+      "code": "Code",
+      "table": "Tabelle",
+      "reveal": "Aufdecken",
+      "choice": "Auswahlfrage",
+      "true_false": "Richtig oder falsch",
+      "cloze": "Lücken füllen",
+      "numeric": "Zahl",
+      "order": "In Reihenfolge bringen",
+      "match": "Zuordnen",
+      "categorize": "In Gruppen sortieren",
+      "label": "Abbildung beschriften",
+      "table_fill": "Tabelle vervollständigen",
+      "highlight": "Stellen markieren",
+      "timeline": "Zeitleiste",
+      "stepper": "Rechenbeispiel",
+      "short_answer": "Kurze Antwort",
+      "long_answer": "Lange Antwort",
+      "code_answer": "Code-Antwort",
+      "self_explain": "Mit eigenen Worten erklären",
+      "slider": "Regler",
+      "meter": "Anzeige",
+      "value": "Wert",
+      "plot": "Diagramm",
+      "state_text": "Statustext"
+    },
+    "callout": {
+      "info": "Hinweis",
+      "success": "Tipp",
+      "warning": "Vorsicht",
+      "danger": "Wichtig"
+    },
+    "figure": {
+      "unavailable": "Abbildung nicht verfügbar"
+    },
+    "code": {
+      "label": "Code, {language}",
+      "highlighted": "Hervorgehoben"
+    },
+    "table": {
+      "label": "Übersichtstabelle"
+    },
+    "trueFalse": {
+      "true": "Richtig",
+      "false": "Falsch",
+      "answerWas": "Richtige Antwort: {value}"
+    },
+    "cloze": {
+      "gap": "Lücke {n}",
+      "gapLabel": "Lücke {n} von {total}: {value}",
+      "empty": "leer",
+      "optionsFor": "Optionen für Lücke {n}"
+    },
+    "numeric": {
+      "label": "Deine Antwort",
+      "labelUnit": "Deine Antwort in {unit}",
+      "wrong": "Noch nicht ganz. Prüfe die Zahl und die Einheit."
+    },
+    "select": {
+      "choose": "Auswählen"
+    },
+    "label": {
+      "figureAlt": "Abbildung zum Beschriften",
+      "marker": "Markierung {n}",
+      "markerButton": "Markierung {n}, zum Feld springen",
+      "wrong": "Noch nicht ganz. Prüfe die Bezeichnung dieser Markierung."
+    },
+    "tableFill": {
+      "label": "Tabelle zum Vervollständigen",
+      "cell": "{column}, {row}"
+    },
+    "sortable": {
+      "drag": "{item} ziehen",
+      "moveUp": "{item} nach oben",
+      "moveDown": "{item} nach unten",
+      "moveEarlier": "{item} nach vorn",
+      "moveLater": "{item} nach hinten",
+      "moved": "{item} steht jetzt auf Position {position} von {total}",
+      "instructions": "Leertaste zum Aufnehmen, Pfeiltasten zum Verschieben, Leertaste zum Ablegen, Escape zum Abbrechen.",
+      "pickedUp": "{item} aufgenommen, Position {position} von {total}.",
+      "over": "{item} liegt über Position {position} von {total}.",
+      "dropped": "{item} auf Position {position} von {total} abgelegt.",
+      "cancelled": "Verschieben von {item} abgebrochen.",
+      "inPlace": "An der richtigen Stelle",
+      "misplaced": "Falsche Stelle"
+    },
+    "match": {
+      "left": "Begriffe",
+      "right": "Zuordnungen",
+      "paired": "{left} wurde {right} zugeordnet",
+      "unpaired": "Zuordnung von {left} entfernt",
+      "pairedWith": ", zugeordnet zu ",
+      "unpair": "Zuordnung von {left} entfernen",
+      "usedWith": ", zugeordnet zu {left}",
+      "partnerIs": "Richtige Zuordnung: {right}"
+    },
+    "categorize": {
+      "pool": "Elemente zum Sortieren",
+      "poolEmpty": "Alle Elemente sind einsortiert.",
+      "placeHere": "Hier ablegen",
+      "placeHereFor": "{item} in {bucket} ablegen",
+      "placed": "{item} in {bucket} abgelegt",
+      "removed": "{item} zurückgenommen",
+      "selected": "{item} ausgewählt. Wähle eine Gruppe oder ziehe es dorthin.",
+      "takeBack": "{item} zurücknehmen"
+    },
+    "highlight": {
+      "textLabel": "Text zum Markieren",
+      "codeLabel": "Code zum Markieren",
+      "help": "Wähle Wörter aus, um bis zu {max} Stellen zu markieren. Mit Umschalt und Klick erweiterst du die Auswahl.",
+      "helpCode": "Wähle Zeilen aus, um bis zu {max} Stellen zu markieren.",
+      "count": "{count} von {max} Stellen markiert",
+      "limit": "Höchstens {max} Stellen. Entferne zuerst eine Markierung.",
+      "found": "gefunden",
+      "stray": "nicht gesucht",
+      "missed": "übersehen",
+      "summary": "{found} von {total} gefunden",
+      "strayCount": "{count, plural, one {# überflüssige Markierung} other {# überflüssige Markierungen}}"
+    },
+    "stepper": {
+      "step": "Schritt {n}"
+    },
+    "open": {
+      "answerLabel": "Deine Antwort",
+      "codeLabel": "Dein Code in {language}",
+      "chars": "{count} von {max} Zeichen",
+      "tests": "Erwartetes Verhalten",
+      "speak": "Stattdessen sprechen",
+      "speaking": "Ich höre zu",
+      "grading": "Deine Antwort wird mit den Kriterien abgeglichen",
+      "selfGraded": "Von dir bewertet",
+      "selfGradeHelp": "Bewerte jedes Kriterium anhand deiner Antwort.",
+      "aiSuggests": "Die automatische Bewertung schlägt vor: {status}.",
+      "confirmGrade": "Meine Bewertung bestätigen",
+      "dispute": "Ich sehe das anders",
+      "disputed": "Einspruch vermerkt. Diese Antwort bleibt aus deiner Lernbereitschaft heraus, bis sie neu bewertet ist.",
+      "keyPoints": "Mit den Kernpunkten vergleichen",
+      "reason": {
+        "no_grader": "Eine automatische Bewertung ist nicht verfügbar, deshalb bewertest du diese Antwort selbst.",
+        "grader_failed": "Die automatische Bewertung hat nicht geklappt, deshalb bewertest du diese Antwort selbst.",
+        "low_confidence": "Die automatische Bewertung war unsicher. Bewerte diese Antwort bitte selbst."
+      },
+      "feedback": {
+        "right": "Das war richtig",
+        "missing": "Das fehlt",
+        "wrong": "Das ist falsch"
+      }
+    },
+    "rubric": {
+      "label": "Kriterien",
+      "met": "Erfüllt",
+      "partly": "Teilweise erfüllt",
+      "missing": "Fehlt",
+      "points": "{points, number} von {max, number} Punkten",
+      "maxPoints": "({max, number} Punkte)",
+      "noEvidence": "In deiner Antwort passt nichts zu diesem Kriterium."
+    },
+    "value": {
+      "label": "Wert"
+    },
+    "plot": {
+      "title": "Liniendiagramm: {series}",
+      "legend": "Legende",
+      "marker": "Aktueller Wert",
+      "intro": "Liniendiagramm über {xvar} von {xmin} bis {xmax}.",
+      "series": "{label}: kleinster Wert {min} bei {minAt}, größter Wert {max} bei {maxAt}.",
+      "noData": "{label}: keine Werte vorhanden.",
+      "current": "Aktueller Wert bei {xvar} = {x}: {y}."
+    }
   }
 }

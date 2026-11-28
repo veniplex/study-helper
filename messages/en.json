@@ -1702,5 +1702,211 @@
     "emptyTitle": "Nothing to show yet",
     "emptyText": "Once you have a degree program and have studied a bit, your statistics and grades show up here.",
     "toCourses": "Go to courses"
+  },
+  "luf": {
+    "badge": "Interactive unit",
+    "step": "Step {n} of {m}",
+    "primary": {
+      "check": "Check",
+      "next": "Next",
+      "finish": "Finish"
+    },
+    "finished": {
+      "badge": "Done",
+      "title": "Unit finished",
+      "score": "Score",
+      "scoreValue": "{score, number} of {max, number}",
+      "percent": "Correct",
+      "time": "Time"
+    },
+    "state": {
+      "correct": "Correct",
+      "partly": "Partly right",
+      "wrong": "Not quite",
+      "correctAnswer": "Right answer"
+    },
+    "feedback": {
+      "points": "{score, number} of {max, number} points",
+      "tryAgain": "{count, plural, one {You have one more try. Change your answer to check again.} other {You have # more tries. Change your answer to check again.}}",
+      "hints": "Hints",
+      "hint": "Hint {n}:"
+    },
+    "source": {
+      "label": "Sources",
+      "fallback": "Source"
+    },
+    "blockType": {
+      "text": "Text",
+      "callout": "Note",
+      "figure": "Figure",
+      "formula": "Formula",
+      "code": "Code",
+      "table": "Table",
+      "reveal": "Reveal",
+      "choice": "Multiple choice",
+      "true_false": "True or false",
+      "cloze": "Fill the gaps",
+      "numeric": "Number",
+      "order": "Put in order",
+      "match": "Match",
+      "categorize": "Sort into groups",
+      "label": "Label the figure",
+      "table_fill": "Complete the table",
+      "highlight": "Mark passages",
+      "timeline": "Timeline",
+      "stepper": "Worked example",
+      "short_answer": "Short answer",
+      "long_answer": "Long answer",
+      "code_answer": "Code answer",
+      "self_explain": "Explain in your own words",
+      "slider": "Slider",
+      "meter": "Meter",
+      "value": "Value",
+      "plot": "Chart",
+      "state_text": "Status text"
+    },
+    "callout": {
+      "info": "Note",
+      "success": "Tip",
+      "warning": "Careful",
+      "danger": "Important"
+    },
+    "figure": {
+      "unavailable": "Figure not available"
+    },
+    "code": {
+      "label": "Code, {language}",
+      "highlighted": "Highlighted"
+    },
+    "table": {
+      "label": "Reference table"
+    },
+    "trueFalse": {
+      "true": "True",
+      "false": "False",
+      "answerWas": "Right answer: {value}"
+    },
+    "cloze": {
+      "gap": "Gap {n}",
+      "gapLabel": "Gap {n} of {total}: {value}",
+      "empty": "empty",
+      "optionsFor": "Options for gap {n}"
+    },
+    "numeric": {
+      "label": "Your answer",
+      "labelUnit": "Your answer in {unit}",
+      "wrong": "Not quite. Check the number and the unit."
+    },
+    "select": {
+      "choose": "Choose"
+    },
+    "label": {
+      "figureAlt": "Figure to label",
+      "marker": "Marker {n}",
+      "markerButton": "Marker {n}, go to its field",
+      "wrong": "Not quite. Check the name for this marker."
+    },
+    "tableFill": {
+      "label": "Table to complete",
+      "cell": "{column}, {row}"
+    },
+    "sortable": {
+      "drag": "Drag {item}",
+      "moveUp": "Move {item} up",
+      "moveDown": "Move {item} down",
+      "moveEarlier": "Move {item} earlier",
+      "moveLater": "Move {item} later",
+      "moved": "{item} moved to position {position} of {total}",
+      "instructions": "Press space to pick up an item, use the arrow keys to move it, press space to drop it and escape to cancel.",
+      "pickedUp": "Picked up {item}, position {position} of {total}.",
+      "over": "{item} is over position {position} of {total}.",
+      "dropped": "{item} dropped at position {position} of {total}.",
+      "cancelled": "Moving {item} cancelled.",
+      "inPlace": "In place",
+      "misplaced": "Out of place"
+    },
+    "match": {
+      "left": "Items",
+      "right": "Matches",
+      "paired": "{left} paired with {right}",
+      "unpaired": "Pair of {left} removed",
+      "pairedWith": ", paired with ",
+      "unpair": "Remove pair of {left}",
+      "usedWith": ", paired with {left}",
+      "partnerIs": "Right match: {right}"
+    },
+    "categorize": {
+      "pool": "Items to sort",
+      "poolEmpty": "All items are placed.",
+      "placeHere": "Place here",
+      "placeHereFor": "Place {item} in {bucket}",
+      "placed": "{item} placed in {bucket}",
+      "removed": "{item} taken back",
+      "selected": "{item} selected. Choose a group, or drag it there.",
+      "takeBack": "Take back {item}"
+    },
+    "highlight": {
+      "textLabel": "Text to mark",
+      "codeLabel": "Code to mark",
+      "help": "Select words to mark up to {max} passages. Hold shift and click to extend a selection.",
+      "helpCode": "Select lines to mark up to {max} passages.",
+      "count": "{count} of {max} passages marked",
+      "limit": "At most {max} passages. Remove one first.",
+      "found": "found",
+      "stray": "not a target",
+      "missed": "missed",
+      "summary": "{found} of {total} found",
+      "strayCount": "{count, plural, one {# stray mark} other {# stray marks}}"
+    },
+    "stepper": {
+      "step": "Step {n}"
+    },
+    "open": {
+      "answerLabel": "Your answer",
+      "codeLabel": "Your code in {language}",
+      "chars": "{count} of {max} characters",
+      "tests": "Expected behaviour",
+      "speak": "Speak instead",
+      "speaking": "Listening",
+      "grading": "Checking your answer against the criteria",
+      "selfGraded": "Graded by you",
+      "selfGradeHelp": "Rate each criterion against your answer.",
+      "aiSuggests": "Automatic grading suggests: {status}.",
+      "confirmGrade": "Confirm my grading",
+      "dispute": "I disagree with this grading",
+      "disputed": "Dispute noted. This answer stays out of your readiness until it is graded again.",
+      "keyPoints": "Compare with the key points",
+      "reason": {
+        "no_grader": "Automatic grading is not available, so you grade this answer yourself.",
+        "grader_failed": "Automatic grading did not work, so you grade this answer yourself.",
+        "low_confidence": "The automatic grading was not sure. Please grade this answer yourself."
+      },
+      "feedback": {
+        "right": "What was right",
+        "missing": "What is missing",
+        "wrong": "What is wrong"
+      }
+    },
+    "rubric": {
+      "label": "Criteria",
+      "met": "Met",
+      "partly": "Partly met",
+      "missing": "Missing",
+      "points": "{points, number} of {max, number} points",
+      "maxPoints": "({max, number} points)",
+      "noEvidence": "Nothing in your answer matches this criterion."
+    },
+    "value": {
+      "label": "Value"
+    },
+    "plot": {
+      "title": "Line chart: {series}",
+      "legend": "Legend",
+      "marker": "Current value",
+      "intro": "Line chart over {xvar} from {xmin} to {xmax}.",
+      "series": "{label}: lowest value {min} at {minAt}, highest value {max} at {maxAt}.",
+      "noData": "{label}: no values to show.",
+      "current": "Current value at {xvar} = {x}: {y}."
+    }
   }
 }
