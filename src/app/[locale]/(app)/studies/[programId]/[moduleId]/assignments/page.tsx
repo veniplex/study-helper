@@ -76,7 +76,7 @@ export default async function ModuleAssignmentsPage({
                       <span
                         className={
                           overdue
-                            ? "text-destructive flex items-center gap-1 text-xs font-medium"
+                            ? "text-danger flex items-center gap-1 text-xs font-medium"
                             : "text-muted-foreground flex items-center gap-1 text-xs"
                         }
                       >
@@ -100,7 +100,7 @@ export default async function ModuleAssignmentsPage({
                         subtasks: a.subtasks,
                       }}
                     />
-                    <DeleteButton action={deleteAssignment.bind(null, a.id)} />
+                    <DeleteButton action={deleteAssignment.bind(null, a.id)} name={a.title} />
                   </span>
                 </div>
                 {a.description && (

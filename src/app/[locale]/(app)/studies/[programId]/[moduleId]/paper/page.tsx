@@ -62,7 +62,7 @@ export default async function ModulePaperPage({
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-muted-foreground">{t("thesisLinkHint")}</span>
-            <Link href="/thesis" className="text-primary font-medium hover:underline">
+            <Link href="/thesis" className="text-accent-brand font-medium hover:underline">
               {t("openThesisPage")}
             </Link>
           </CardContent>
