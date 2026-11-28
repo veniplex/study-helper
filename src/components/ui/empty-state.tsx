@@ -2,9 +2,8 @@ import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /**
- * Shared empty-state: an optional icon, a title, an optional description and an
- * optional action (button / link). Keeps the app's "nothing here yet" surfaces
- * visually consistent instead of ad-hoc bare `<p>` tags (F15).
+ * Bento Pop EmptyState: three dots (or an icon), a title, what will appear here and
+ * how to get it, and one action that fixes the emptiness. No illustrations.
  */
 export function EmptyState({
   icon: Icon,
@@ -20,21 +19,20 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-2 px-4 py-10 text-center",
-        className
-      )}
-    >
-      {Icon && (
-        <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <Icon className="size-5" />
+    <div className={cn("bp-empty", className)}>
+      {Icon ? (
+        <span className="flex size-12 items-center justify-center rounded-full bg-tile-lilac text-on-tile">
+          <Icon className="size-6" aria-hidden="true" />
         </span>
+      ) : (
+        <div className="bp-dots" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
       )}
-      <p className="text-sm font-medium">{title}</p>
-      {description && (
-        <p className="text-muted-foreground max-w-sm text-sm">{description}</p>
-      )}
+      <h2 className="bp-empty__title">{title}</h2>
+      {description && <p className="bp-empty__text">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   )

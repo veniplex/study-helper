@@ -30,15 +30,18 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          // Toast spec: an inverse pill. Padding, shadow and the action link live in globals.css.
+          "--normal-bg": "var(--inverse)",
+          "--normal-text": "var(--on-inverse)",
+          "--normal-border": "transparent",
+          "--border-radius": "var(--radius-pill)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          actionButton: "cn-toast-action",
+          cancelButton: "cn-toast-action",
         },
       }}
       {...props}
