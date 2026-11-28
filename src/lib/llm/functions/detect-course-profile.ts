@@ -18,7 +18,7 @@ import {
   wrapLearnerText,
   type ChunkLike,
 } from "../untrusted"
-import type { GatewayError } from "../types"
+import type { GatewayError, LlmUsage } from "../types"
 
 /**
  * F04 "Detect course profile" (spec 4.1, tier S). Input: a sample of chunks plus
@@ -99,7 +99,14 @@ export function toCourseProfile(
 
 export async function detectCourseProfile(
   input: DetectCourseProfileInput,
-  ctx: { userId: string; moduleId?: string | null; jobId?: string | null; now?: Date }
+  ctx: {
+    userId: string
+    moduleId?: string | null
+    jobId?: string | null
+    now?: Date
+    /** Called after the model call (also a failed one) so a job can book the tokens. */
+    onUsage?: (usage: LlmUsage, model?: string) => void | Promise<void>
+  }
 ): Promise<DetectCourseProfileOutcome> {
   if (input.chunks.length === 0) {
     return {
@@ -142,6 +149,7 @@ export async function detectCourseProfile(
     promptVersion: composed.version,
     dataNonce: wrapper.nonce,
   })
+  await ctx.onUsage?.(result.usage, result.model)
   if (!result.ok) return { ok: false, error: result.error }
   if (!result.json) {
     return { ok: false, error: { kind: "invalid_output", message: "The model returned no profile." } }

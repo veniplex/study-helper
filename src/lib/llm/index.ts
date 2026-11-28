@@ -48,3 +48,7 @@ export type {
   Tier,
 } from "./types"
 export { detectCourseProfile } from "./functions/detect-course-profile"
+export { buildTopicMap } from "./functions/build-topic-map"
+export { extractKnowledgeElements } from "./functions/extract-knowledge-elements"
+export { gatewayGroundingChecker, skipGroundingChecker } from "./functions/check-grounding"
+export type { GroundingChecker } from "./functions/check-grounding"

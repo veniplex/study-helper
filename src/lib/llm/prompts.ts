@@ -76,7 +76,11 @@ function parseVersion(raw: string, where: string): string {
   return version
 }
 
-const ID_PATTERN = /^F\d{2}$/
+/**
+ * `F02`, a sub-prompt of a function (`F02/reduce`) or a shared check
+ * (`_checks/grounding`): folders under `prompts/`.
+ */
+const ID_PATTERN = /^(F\d{2}(\/[a-z][a-z-]*)?|_checks\/[a-z][a-z-]*)$/
 
 export async function loadPrompt(functionId: string): Promise<LoadedPrompt> {
   if (!ID_PATTERN.test(functionId)) throw new PromptError(`invalid function id: ${functionId}`)
