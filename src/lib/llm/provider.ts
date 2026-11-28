@@ -7,8 +7,12 @@ import {
   generateText,
   jsonSchema,
   NoObjectGeneratedError,
+  stepCountIs,
+  streamText,
   type EmbeddingModel,
   type ModelMessage,
+  type ToolSet,
+  type UIMessageChunk,
   type SpeechModel,
   type TranscriptionModel,
 } from "ai"
@@ -193,4 +197,64 @@ export async function hasSpeaker(userId: string): Promise<boolean> {
 export async function embeddingRef(): Promise<string | null> {
   const ai = await getSetting("ai")
   return ai?.defaultEmbeddingModel ?? null
+}
+
+// ---- Streaming ---------------------------------------------------------------------
+
+export type StreamCall = {
+  ref: string
+  userId: string
+  system: string
+  messages: ModelMessage[]
+  tools?: ToolSet
+  maxSteps?: number
+  temperature?: number
+  maxOutputTokens?: number
+  signal?: AbortSignal
+  /** Called once with the usage of the whole run when it ends normally. */
+  onFinish: (usage: unknown) => void
+  /** Called once with the usage of the finished steps when the run was aborted. */
+  onAbort: (usage: unknown) => void
+  /** Called with the provider error (the stream carries it to the client as an error chunk). */
+  onError: (error: unknown) => void
+}
+
+export type StreamHandle = {
+  toUIMessageStream: (opts?: {
+    messageMetadata?: (options: { part: { type: string } }) => unknown
+    sendStart?: boolean
+    sendFinish?: boolean
+  }) => ReadableStream<UIMessageChunk>
+  /** Drains the stream server side, so persistence and accounting finish even when the client left. */
+  consumeStream: () => Promise<void>
+}
+
+/** A streamed, tool-capable model run (the AI SDK stays behind this module, tests replace it). */
+export async function callStream(args: StreamCall): Promise<StreamHandle> {
+  const model = await getLanguageModel(args.ref, args.userId)
+  const result = streamText({
+    model,
+    system: args.system,
+    messages: args.messages,
+    ...(args.tools ? { tools: args.tools } : {}),
+    stopWhen: stepCountIs(args.maxSteps ?? 1),
+    temperature: args.temperature,
+    maxOutputTokens: args.maxOutputTokens,
+    abortSignal: args.signal,
+    onFinish: ({ totalUsage }) => args.onFinish(totalUsage),
+    onAbort: ({ steps }) => {
+      const sum = { inputTokens: 0, outputTokens: 0 }
+      for (const s of steps) {
+        const u = (s as { usage?: { inputTokens?: number; outputTokens?: number } }).usage
+        sum.inputTokens += u?.inputTokens ?? 0
+        sum.outputTokens += u?.outputTokens ?? 0
+      }
+      args.onAbort(sum)
+    },
+    onError: ({ error }) => args.onError(error),
+  })
+  return {
+    toUIMessageStream: (opts) => result.toUIMessageStream(opts as never) as ReadableStream<UIMessageChunk>,
+    consumeStream: () => Promise.resolve(result.consumeStream()),
+  }
 }
