@@ -22,6 +22,16 @@ export const QUEUE_REINGEST_MATERIALS = "reingest-materials"
 export const QUEUE_EMBED_MATERIAL_DEAD = "embed-material-dead"
 export const QUEUE_SUMMARIZE_MATERIAL_DEAD = "summarize-material-dead"
 export const QUEUE_REINGEST_MATERIALS_DEAD = "reingest-materials-dead"
+/** Generic runner of AI functions backed by an `ai_job` row (src/lib/jobs/ai-job.ts). */
+export const QUEUE_AI_JOB = "ai-job"
+export const QUEUE_AI_JOB_DEAD = "ai-job-dead"
+
+/**
+ * Lease of an AI job. Long (a course of hundreds of topics takes hours), with a
+ * heartbeat so a crashed worker is noticed after minutes, not at lease expiry.
+ * The runner also heartbeats the `ai_job` row itself (AI_JOB_HEARTBEAT_MS).
+ */
+export const AI_JOB_LEASE = { expireInSeconds: 8 * 3600, heartbeatSeconds: 120 } as const
 
 /**
  * Lease of the ingestion jobs. pg-boss's default (15 minutes) is shorter than a
@@ -41,12 +51,14 @@ const DEAD_LETTERS: Record<string, string> = {
   [QUEUE_EMBED_MATERIAL]: QUEUE_EMBED_MATERIAL_DEAD,
   [QUEUE_SUMMARIZE_MATERIAL]: QUEUE_SUMMARIZE_MATERIAL_DEAD,
   [QUEUE_REINGEST_MATERIALS]: QUEUE_REINGEST_MATERIALS_DEAD,
+  [QUEUE_AI_JOB]: QUEUE_AI_JOB_DEAD,
 }
 
 const ALL_QUEUES = [
   QUEUE_EMBED_MATERIAL_DEAD,
   QUEUE_SUMMARIZE_MATERIAL_DEAD,
   QUEUE_REINGEST_MATERIALS_DEAD,
+  QUEUE_AI_JOB_DEAD,
   QUEUE_EMBED_MATERIAL,
   QUEUE_SUMMARIZE_MATERIAL,
   QUEUE_GENERATE_COVERAGE,
@@ -60,6 +72,7 @@ const ALL_QUEUES = [
   QUEUE_CHECK_UPDATES,
   QUEUE_SWEEP_ORPHAN_FILES,
   QUEUE_REINGEST_MATERIALS,
+  QUEUE_AI_JOB,
 ]
 
 /** Payload for the orphan-file sweep: storage paths whose material rows were
@@ -141,6 +154,16 @@ export async function registerWorkers(boss: PgBoss): Promise<void> {
     for (const job of jobs) {
       await runReingest(job.data.aiJobId)
     }
+  })
+
+  await boss.work<{ aiJobId: string }>(QUEUE_AI_JOB, async (jobs) => {
+    const { runAiJob } = await import("./ai-job")
+    for (const job of jobs) await runAiJob(job.data.aiJobId)
+  })
+
+  await boss.work<{ aiJobId: string }>(QUEUE_AI_JOB_DEAD, async (jobs) => {
+    const { failStuckAiJob } = await import("./ai-job")
+    for (const job of jobs) await failStuckAiJob(job.data.aiJobId)
   })
 
   // Terminal failures. pg-boss copies a job into the dead-letter queue once its
@@ -300,6 +323,31 @@ export async function enqueueReingestJob(aiJobId: string): Promise<string | null
     QUEUE_REINGEST_MATERIALS,
     { aiJobId },
     { retryLimit: 2, retryDelay: 60, singletonKey: aiJobId, ...INGEST_LEASE.reingest }
+  )
+}
+
+/**
+ * Queues the worker job of an AI job (see `createAiJob`). `startAfterSeconds`
+ * delays it (a job waiting on another one); `unique` is for a job that already
+ * had a worker job (resume, deferral), where the first singleton key may still
+ * be held by the finished run. A retry after a crash is safe: handlers resume.
+ */
+export async function enqueueAiJob(
+  aiJobId: string,
+  opts: { startAfterSeconds?: number; unique?: boolean } = {}
+): Promise<string | null> {
+  const boss = await getBoss()
+  return boss.send(
+    QUEUE_AI_JOB,
+    { aiJobId },
+    {
+      retryLimit: 5,
+      retryDelay: 30,
+      retryBackoff: true,
+      singletonKey: opts.unique ? `${aiJobId}:${Date.now()}` : aiJobId,
+      ...(opts.startAfterSeconds ? { startAfter: opts.startAfterSeconds } : {}),
+      ...AI_JOB_LEASE,
+    }
   )
 }
 
