@@ -7,7 +7,7 @@ import { getSession } from "@/lib/auth/session"
 import { getSetting } from "@/lib/settings"
 import { getSsoOptions } from "@/lib/auth/sso-options"
 import { RegisterForm } from "@/components/auth/register-form"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardDescription, CardHeader } from "@/components/ui/card"
 
 export default async function RegisterPage({
   searchParams,
@@ -26,7 +26,7 @@ export default async function RegisterPage({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{t("title")}</CardTitle>
+          <h1 className="bp-title-lg">{t("title")}</h1>
           <CardDescription>{t("closed")}</CardDescription>
         </CardHeader>
       </Card>

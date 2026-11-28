@@ -3,16 +3,10 @@
 import * as React from "react"
 import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
 import { useRouter } from "@/i18n/navigation"
+import { Banner } from "@/components/bento"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -23,18 +17,20 @@ export function TwoFactorForm() {
   const router = useRouter()
   const [pending, setPending] = React.useState(false)
   const [trustDevice, setTrustDevice] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     setPending(true)
+    setError(null)
     const { error } = await authClient.twoFactor.verifyTotp({
       code: String(form.get("code")),
       trustDevice,
     })
     setPending(false)
     if (error) {
-      toast.error(t("error"))
+      setError(t("error"))
       return
     }
     router.push("/")
@@ -44,10 +40,11 @@ export function TwoFactorForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
+        <h1 className="bp-title-lg">{t("title")}</h1>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
+        {error && <Banner tone="danger" title={error} className="mb-4" />}
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="code">{t("code")}</Label>

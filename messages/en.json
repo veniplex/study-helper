@@ -87,6 +87,7 @@
       "closed": "Registration is currently closed. Please contact the administrator.",
       "passwordConfirm": "Confirm password",
       "passwordMismatch": "Passwords do not match.",
+      "firstAccountTitle": "First account",
       "firstAccountHint": "This is the first account and automatically becomes the administrator. Afterwards you can configure an AI provider and other settings under Admin.",
       "strength_0": "too short",
       "strength_1": "weak",

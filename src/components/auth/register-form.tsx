@@ -1,19 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Loader2, Shield } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
 import { Link, useRouter } from "@/i18n/navigation"
+import { Banner } from "@/components/bento"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth/client"
@@ -50,17 +43,19 @@ export function RegisterForm({
   const [pending, setPending] = React.useState(false)
   const [password, setPassword] = React.useState("")
   const [confirm, setConfirm] = React.useState("")
+  const [error, setError] = React.useState<string | null>(null)
   const score = passwordScore(password)
   const mismatch = confirm.length > 0 && confirm !== password
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (password !== confirm) {
-      toast.error(t("passwordMismatch"))
+      setError(t("passwordMismatch"))
       return
     }
     const form = new FormData(e.currentTarget)
     setPending(true)
+    setError(null)
     const { error } = await authClient.signUp.email({
       name: String(form.get("name")),
       email: String(form.get("email")),
@@ -70,7 +65,7 @@ export function RegisterForm({
     } as Parameters<typeof authClient.signUp.email>[0])
     setPending(false)
     if (error) {
-      toast.error(error.message ?? t("error"))
+      setError(error.message ?? t("error"))
       return
     }
     router.push("/")
@@ -80,16 +75,16 @@ export function RegisterForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
+        <h1 className="bp-title-lg">{t("title")}</h1>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
         {isFirstAccount && (
-          <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-            <Shield className="text-primary mt-0.5 size-4 shrink-0" />
-            <p className="text-muted-foreground">{t("firstAccountHint")}</p>
-          </div>
+          <Banner title={t("firstAccountTitle")} className="mb-4">
+            {t("firstAccountHint")}
+          </Banner>
         )}
+        {error && <Banner tone="danger" title={error} className="mb-4" />}
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">{t("name")}</Label>
@@ -128,7 +123,7 @@ export function RegisterForm({
                   <div
                     className={cn(
                       "h-full transition-all",
-                      score <= 1 ? "bg-destructive" : score === 2 ? "bg-amber-500" : "bg-emerald-500"
+                      score <= 1 ? "bg-destructive" : score === 2 ? "bg-warning" : "bg-success"
                     )}
                     style={{ width: `${(score / 3) * 100}%` }}
                   />
@@ -151,7 +146,7 @@ export function RegisterForm({
               aria-invalid={mismatch}
               required
             />
-            {mismatch && <p className="text-destructive text-xs">{t("passwordMismatch")}</p>}
+            {mismatch && <p className="text-danger text-xs">{t("passwordMismatch")}</p>}
           </div>
           <Button
             type="submit"

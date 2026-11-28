@@ -3,17 +3,10 @@
 import * as React from "react"
 import { Fingerprint, Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
 import { Link, useRouter } from "@/i18n/navigation"
+import { Banner } from "@/components/bento"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth/client"
@@ -23,11 +16,13 @@ export function LoginForm({ sso }: { sso: SsoOptions }) {
   const t = useTranslations("auth.login")
   const router = useRouter()
   const [pending, setPending] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     setPending(true)
+    setError(null)
     const { data, error } = await authClient.signIn.email({
       email: String(form.get("email")),
       password: String(form.get("password")),
@@ -37,11 +32,11 @@ export function LoginForm({ sso }: { sso: SsoOptions }) {
       // Differentiate the actionable causes; anything else stays generic so
       // credentials-vs-account-existence is not leaked.
       if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {
-        toast.error(t("errorUnverified"))
+        setError(t("errorUnverified"))
       } else if (error.status === 429) {
-        toast.error(t("errorRateLimit"))
+        setError(t("errorRateLimit"))
       } else {
-        toast.error(t("error"))
+        setError(t("error"))
       }
       return
     }
@@ -54,9 +49,10 @@ export function LoginForm({ sso }: { sso: SsoOptions }) {
   }
 
   async function onPasskey() {
+    setError(null)
     const result = await authClient.signIn.passkey()
     if (result?.error) {
-      toast.error(t("errorPasskey"))
+      setError(t("errorPasskey"))
       return
     }
     router.push("/")
@@ -66,10 +62,11 @@ export function LoginForm({ sso }: { sso: SsoOptions }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
+        <h1 className="bp-title-lg">{t("title")}</h1>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
+        {error && <Banner tone="danger" title={error} className="mb-4" />}
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">{t("email")}</Label>

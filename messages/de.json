@@ -87,6 +87,7 @@
       "closed": "Die Registrierung ist derzeit geschlossen. Wende dich an den Administrator.",
       "passwordConfirm": "Passwort bestätigen",
       "passwordMismatch": "Passwörter stimmen nicht überein.",
+      "firstAccountTitle": "Erstes Konto",
       "firstAccountHint": "Dies ist das erste Konto und wird automatisch Administrator. Danach kannst du unter Admin einen KI-Anbieter und weitere Einstellungen konfigurieren.",
       "strength_0": "zu kurz",
       "strength_1": "schwach",
