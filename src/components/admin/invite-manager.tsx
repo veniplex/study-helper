@@ -112,14 +112,17 @@ export function InviteManager({ appUrl, invites }: { appUrl: string; invites: In
                       ` · ${t("expires", { date: format.dateTime(inv.expiresAt, { dateStyle: "medium" }) })}`}
                   </span>
                   {(expired || exhausted) && (
-                    <span className="text-destructive text-xs">{t("inactive")}</span>
+                    <span className="text-danger text-xs">{t("inactive")}</span>
                   )}
                   <span className="ml-auto flex items-center gap-1">
                     <Button variant="outline" size="sm" onClick={() => copyLink(inv.token)}>
                       <Copy className="size-3.5" />
                       {t("copyLink")}
                     </Button>
-                    <DeleteButton action={deleteInvite.bind(null, inv.id)} />
+                    <DeleteButton
+                      action={deleteInvite.bind(null, inv.id)}
+                      name={`${inv.token.slice(0, 10)}…`}
+                    />
                   </span>
                 </li>
               )

@@ -222,6 +222,7 @@
       "annStatusFailed": "Failed",
       "annRebuild": "Build / rebuild index",
       "annRebuilding": "Index build started — running in the background.",
+      "annDimensions": "dim {count}",
       "annNeedEmbedding": "Configure a default embedding model first.",
       "reembedTitle": "Embedding backfill",
       "reembedDescription": "After changing the embedding model, existing materials must be re-embedded — otherwise AI search can no longer find them.",

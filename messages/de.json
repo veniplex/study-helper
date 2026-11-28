@@ -222,6 +222,7 @@
       "annStatusFailed": "Fehlgeschlagen",
       "annRebuild": "Index (neu) aufbauen",
       "annRebuilding": "Index-Aufbau gestartet – läuft im Hintergrund.",
+      "annDimensions": "Dim. {count}",
       "annNeedEmbedding": "Zuerst ein Standard-Embedding-Modell konfigurieren.",
       "reembedTitle": "Embedding-Backfill",
       "reembedDescription": "Nach einem Wechsel des Embedding-Modells müssen bestehende Materialien neu eingebettet werden — sonst findet die AI-Suche sie nicht mehr.",

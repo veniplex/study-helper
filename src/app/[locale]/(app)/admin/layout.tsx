@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 import { requireAdmin } from "@/lib/auth/session"
+import { PageHeader } from "@/components/layout/page-header"
 import { AdminNav } from "@/components/admin/admin-nav"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -8,7 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
-      <h1 className="font-heading text-xl font-semibold tracking-tight">{t("title")}</h1>
+      <PageHeader title={t("title")} />
       <AdminNav />
       {children}
     </div>

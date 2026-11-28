@@ -31,6 +31,7 @@ export function UserActions({
 }) {
   const t = useTranslations("admin.users")
   const tConfirm = useTranslations("confirm")
+  const tCommon = useTranslations("common")
   const { confirm, confirmDialog } = useConfirm()
   const router = useRouter()
 
@@ -49,7 +50,9 @@ export function UserActions({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+        <DropdownMenuTrigger
+          render={<Button variant="ghost" size="icon-sm" aria-label={tCommon("moreOptions")} />}
+        >
           <MoreHorizontal className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

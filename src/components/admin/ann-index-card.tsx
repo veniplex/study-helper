@@ -78,7 +78,7 @@ export function AnnIndexCard({
         <div className="text-sm">
           <span className="font-medium">{label[status.status]}</span>
           {status.status === "ready" && status.dimensions
-            ? ` · ${status.embeddingModel} · dim ${status.dimensions}`
+            ? ` · ${status.embeddingModel} · ${t("annDimensions", { count: status.dimensions })}`
             : ""}
           {status.status === "failed" && status.error ? ` — ${status.error}` : ""}
         </div>

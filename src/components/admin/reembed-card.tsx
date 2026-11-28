@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
+import { Banner } from "@/components/bento"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getReembedStatus, startReembed } from "@/app/[locale]/(app)/admin/actions"
@@ -80,10 +81,7 @@ export function ReembedCard({
       <CardContent className="space-y-3">
         <p className="text-muted-foreground text-sm">{t("reembedDescription")}</p>
         {staleCount > 0 && state.status !== "running" && (
-          <div className="border-destructive/40 bg-destructive/5 text-destructive flex items-start gap-2 rounded-lg border p-2.5 text-sm">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <p>{t("reembedStaleWarning", { count: staleCount })}</p>
-          </div>
+          <Banner tone="danger" title={t("reembedStaleWarning", { count: staleCount })} />
         )}
         <div className="text-sm">
           {state.status === "running" ? (
@@ -96,7 +94,7 @@ export function ReembedCard({
               {t("reembedDone", { done: state.done ?? 0, failed: state.failed ?? 0 })}
             </span>
           ) : state.status === "failed" ? (
-            <span className="text-destructive font-medium">
+            <span className="text-danger font-medium">
               {t("reembedFailed")}
               {state.error ? ` — ${state.error}` : ""}
             </span>
