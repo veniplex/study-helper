@@ -1,0 +1,125 @@
+import type { LufUnit } from "../types"
+
+/** build_the_structure, computer networks: the layers of the internet protocol stack and its history. */
+export const networkStackUnit: LufUnit = {
+  luf_version: "1.0",
+  id: "u_net_stack",
+  course_id: "c_net1",
+  topic_id: "t_stack",
+  knowledge_element_ids: ["ke_stack", "ke_history"],
+  pattern: "build_the_structure",
+  title: "The internet protocol stack",
+  goal: "Name the layers, their order and when the stack came about.",
+  estimated_minutes: 6,
+  language: "en",
+  steps: [
+    {
+      id: "s1",
+      kind: "explore",
+      title: "The layers",
+      blocks: [
+        { id: "b1", type: "text", md: "Data passes through four layers. Each layer only talks to the layer directly above and below it." },
+        {
+          id: "b2",
+          type: "figure",
+          figure_id: "fig_stack",
+          caption: "The four layers of the internet protocol stack",
+          alt: "Four stacked boxes numbered 1 to 4 from top to bottom",
+        },
+        {
+          id: "b3",
+          type: "table",
+          columns: ["Layer", "Job"],
+          rows: [
+            ["Application", "Defines what the data means"],
+            ["Transport", "Delivers data between programs"],
+            ["Internet", "Routes packets between networks"],
+            ["Link", "Moves bits over one connection"],
+          ],
+        },
+      ],
+    },
+    {
+      id: "s2",
+      kind: "practice",
+      title: "Build the stack",
+      blocks: [
+        {
+          id: "b4",
+          type: "label",
+          prompt: "Name the numbered layers of the figure.",
+          figure_id: "fig_stack",
+          regions: [
+            { id: "p1", x: 50, y: 12, accept: ["application"], options: ["application", "transport", "internet", "link"] },
+            { id: "p2", x: 50, y: 37, accept: ["transport"], options: ["application", "transport", "internet", "link"] },
+            { id: "p3", x: 50, y: 62, accept: ["internet", "network"], options: ["application", "transport", "internet", "link"] },
+            { id: "p4", x: 50, y: 87, accept: ["link"], options: ["application", "transport", "internet", "link"] },
+          ],
+          feedback: { correct: "That is the full stack.", wrong: "Layer 1 is closest to the user, layer 4 closest to the wire." },
+          knowledge_element_id: "ke_stack",
+          level: "remember",
+        },
+        {
+          id: "b5",
+          type: "order",
+          prompt: "Put the layers in the order data passes them when you send it.",
+          items: [
+            { id: "l_link", text: "Link" },
+            { id: "l_app", text: "Application" },
+            { id: "l_net", text: "Internet" },
+            { id: "l_tr", text: "Transport" },
+          ],
+          correct_order: ["l_app", "l_tr", "l_net", "l_link"],
+          feedback: { correct: "Sending goes from the application down to the link.", wrong: "Sending starts at the top of the stack." },
+          knowledge_element_id: "ke_stack",
+          level: "understand",
+        },
+      ],
+    },
+    {
+      id: "s3",
+      kind: "check",
+      title: "Check yourself",
+      blocks: [
+        {
+          id: "b6",
+          type: "table_fill",
+          prompt: "Give one example protocol per layer.",
+          columns: ["Layer", "Example protocol"],
+          rows: [
+            ["Application", ""],
+            ["Transport", ""],
+            ["Internet", ""],
+            ["Link", ""],
+          ],
+          blanks: [
+            { id: "c1", row: 0, col: 1, accept: ["HTTP", "HTTPS", "DNS", "SMTP"] },
+            { id: "c2", row: 1, col: 1, accept: ["TCP", "UDP"] },
+            { id: "c3", row: 2, col: 1, accept: ["IP", "IPv4", "IPv6"] },
+            { id: "c4", row: 3, col: 1, accept: ["Ethernet", "Wi-Fi", "WLAN"] },
+          ],
+          feedback: { correct: "Every layer has its own protocols.", wrong: "Think of protocols such as TCP, IP, HTTP and Ethernet." },
+          knowledge_element_id: "ke_stack",
+          level: "remember",
+        },
+        {
+          id: "b7",
+          type: "timeline",
+          prompt: "Put these milestones in chronological order.",
+          events: [
+            { id: "e3", text: "The World Wide Web is proposed" },
+            { id: "e1", text: "First ARPANET message" },
+            { id: "e4", text: "The Mosaic browser appears" },
+            { id: "e2", text: "ARPANET switches to TCP/IP" },
+          ],
+          correct_order: ["e1", "e2", "e3", "e4"],
+          dates: { e1: "1969", e2: "1983", e3: "1989", e4: "1993" },
+          feedback: { correct: "The stack came first, the web followed.", wrong: "TCP/IP was in place before the web." },
+          knowledge_element_id: "ke_history",
+          level: "remember",
+        },
+      ],
+    },
+  ],
+  sources: [{ chunk_id: "ch_net_5", material_id: "m_net1", locator: "slides 21-30" }],
+}
