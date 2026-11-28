@@ -99,34 +99,23 @@ The job runs later in the background and must be resumable. Every step is idempo
 3. **Review history.** Each `review_log` becomes an `attempt`: owner `item` (found via `legacy_ref`), `knowledge_element_id`, `rating = review_log.rating`, `score/max_score` 1/1 for rating ≥ 2 and 0/1 for rating 1, `attempted_at = reviewed_at`, `idempotency_key = review_log:<id>`.
 4. **Quiz history.** Each `answer_log` (via `quiz_attempt` for user and time) becomes an `attempt`: owner `item`, `answer = {text}`, score 1/0 from `correct` (null when ungraded), `rating null` (1.x quizzes did not schedule), `attempted_at = quiz_attempt.started_at`, `idempotency_key = answer_log:<id>`.
 5. **Exams.** For each `module_goal` with `format is null`, set `format = examFormatFromGoalType(type)` where that is non-null.
-6. **Material chunks.** Write `locator`, `heading_path` and `figure_ids` only by re-extracting with the 2.0 pipeline. The 1.x chunker kept no page information, so nothing can be backfilled from existing rows.
-7. **Chunk dedupe, then the unique constraint** (see the next section).
+6. **Material chunks.** Done by the re-ingestion job (`src/lib/ingest/reingest.ts`, `enqueueReingest`, ai_job function F01): it re-extracts each material from its stored original and swaps the chunks in one transaction. A material still needs it while it has a leaf chunk with a null `heading_path` (the 2.0 chunker always writes an array). Nothing starts it automatically yet.
+7. **Chunk dedupe, then the unique constraint**: done, in migration `0046` (see the next section).
 8. Do **not** drop or alter the old tables in the same release. 1.x screens keep reading them until the UI packages switch over; dropping them is a separate, later migration.
 
 Write-through during the transition: until the review UI moves to `memory_state`, a review on a migrated card must update both `flashcard` and `memory_state`. Otherwise run steps 1 and 3 again incrementally (they are idempotent), and decide which side is the source of truth during the switch.
 
-### Chunk duplicates: why the UNIQUE constraint is not in this migration
+### Chunk duplicates: dedupe and unique index (migration 0046)
 
-Existing databases **can** contain duplicates of (material_id, embedding_model, level, chunk_index). `embedMaterialText` (`src/lib/ai/rag.ts`) reads the embedded indices and inserts the missing ones with no constraint and no lock. Two overlapping runs for the same material, such as a pg-boss retry after a lease expiry or a re-trigger while a run is active, both insert the same indices. Adding the constraint in a migration would then abort the whole upgrade on those installs. Summary rows (`level ≥ 1`) also have `embedding_model` null when no embedding model was configured, so a plain unique index would not cover them anyway.
+Existing databases can contain duplicates of (material_id, embedding_model, level, chunk_index): `embedMaterialText` used to insert the missing indices with no constraint and no lock, so two overlapping runs (a pg-boss retry after a lease expiry, a re-trigger) both inserted them. Migration `0046_powerful_doctor_strange.sql` therefore removes them and then builds the unique index, in the migrator's one transaction:
 
-Procedure for the later job (tested on a 1.2.4 copy):
+1. A temp table (`ON COMMIT DROP`) lists every non-keeper row. The keeper of a group is the row with an embedding and a locator if there is one, otherwise the lowest id.
+2. `source_ref.chunk_id` and `material_chunk.parent_chunk_id` are re-pointed at the keeper.
+3. The duplicates are deleted, then `material_chunk_identity_uq` is created.
 
-```sql
-BEGIN;
-CREATE TEMP TABLE chunk_dupes AS
-  SELECT id, first_value(id) OVER w AS keeper FROM material_chunk
-  WINDOW w AS (PARTITION BY material_id, embedding_model, level, chunk_index ORDER BY id);
-DELETE FROM chunk_dupes WHERE id = keeper;
-UPDATE source_ref r SET chunk_id = d.keeper FROM chunk_dupes d WHERE r.chunk_id = d.id;
-UPDATE material_chunk c SET parent_chunk_id = d.keeper FROM chunk_dupes d WHERE c.parent_chunk_id = d.id;
-DELETE FROM material_chunk c USING chunk_dupes d WHERE c.id = d.id;
-COMMIT;
--- outside a transaction, so it does not block writes:
-CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS material_chunk_identity_uq
-  ON material_chunk (material_id, embedding_model, level, chunk_index) NULLS NOT DISTINCT;
-```
+The index is `(material_id, coalesce(embedding_model, ''), level, chunk_index)`. The coalesce covers summary rows of a material that has no embedding model (a plain unique index treats nulls as distinct), and works on every PostgreSQL version, where `NULLS NOT DISTINCT` would need 15. All chunk inserts (`insertChunkRows` in `src/lib/ingest/chunks.ts`, `summarize.ts`) use `ON CONFLICT DO NOTHING`, so overlapping runs converge.
 
-In the same package, change the chunk inserts in `rag.ts` and `summarize.ts` to `onConflictDoNothing()`. Then declare the index in the Drizzle schema and change the generated statement to `CREATE UNIQUE INDEX IF NOT EXISTS`, so it is a no-op where the job already built it. `NULLS NOT DISTINCT` needs PG ≥ 15, which the shipped `pgvector:pg17` image has. Either document that requirement or fall back to `COALESCE(embedding_model, '')` in the index expression.
+Why it is safe to do this inside the migration: measured on a 204,000-row `material_chunk` (1.3 GB with 1024-dim vectors, 4,000 duplicates) on PostgreSQL 17, the temp table took 0.4 s, the delete 33 ms and the index build 0.2 s, so about 1 s per 100,000 rows; the work is linear. The index build blocks writes to `material_chunk` for that time, which is invisible because the migrator runs at container start, before the app serves. Tests: `src/lib/ingest/ingest.db.test.ts` (dedupe SQL with references to repoint) and the upgrade path was run by migrating a database to 0045, seeding duplicates, then applying 0046.
 
 ## Where this deviates from the concept
 

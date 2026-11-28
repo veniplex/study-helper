@@ -6,6 +6,7 @@ import {
   jsonb,
   pgTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/pg-core"
 import { relations, sql, type SQL } from "drizzle-orm"
 import type { ChunkLocator } from "@/lib/model"
@@ -81,6 +82,18 @@ export const materialChunk = pgTable(
     // this index is a sequential scan of the whole (largest) table each time —
     // quadratic on every material delete and every re-chunk.
     index("material_chunk_parent_idx").on(t.parentChunkId),
+    // A chunk is identified by (material, embedding model, level, index). Summary
+    // rows of a material without an embedding model have a null model, so the
+    // model is coalesced: a plain unique index treats nulls as distinct and
+    // would not cover them (NULLS NOT DISTINCT would need PostgreSQL 15). Chunk
+    // inserts use ON CONFLICT DO NOTHING against this index, so overlapping runs
+    // of the same job converge instead of duplicating.
+    uniqueIndex("material_chunk_identity_uq").on(
+      t.materialId,
+      sql`coalesce(${t.embeddingModel}, '')`,
+      t.level,
+      t.chunkIndex
+    ),
   ]
 )
 
