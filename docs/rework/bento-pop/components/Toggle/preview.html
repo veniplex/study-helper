@@ -1,0 +1,24 @@
+<!-- @dsCard group="Inputs" height=250 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<style>
+body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.pv{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pv--phone{display:block;max-width:350px}
+.pv--phone>*+*{margin-top:12px}
+</style>
+</head>
+<body>
+<div class="pv pv--phone">
+<label class="bp-option"><input class="bp-switch" type="checkbox" checked>Mix in other courses</label>
+<label class="bp-option"><input class="bp-switch" type="checkbox">Daily reminder</label>
+<label class="bp-option"><input class="bp-check" type="checkbox" checked>Include past exams</label>
+<label class="bp-option"><input class="bp-check bp-check--radio" type="radio" name="fmt" checked>Written exam</label>
+<label class="bp-option"><input class="bp-check bp-check--radio" type="radio" name="fmt">Oral exam</label>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!-- @dsCard group="Study" height=470 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<style>
+body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.pv{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pv--phone{display:block;max-width:350px}
+.pv--phone>*+*{margin-top:12px}
+</style>
+</head>
+<body>
+<div class="pv pv--phone">
+<section class="bp-unit"><div class="bp-unit__head"><span class="bp-badge bp-badge--on-tile">Interactive unit</span><span>Step 2 of 4</span></div><h2 class="bp-unit__title">Elasticity playground</h2><div class="bp-unit__text">A café sells coffee. Move the price and watch demand and revenue.</div><div class="bp-unit__stage"><div class="bp-field"><label class="bp-field__label" for="u1" style="color:var(--on-tile)">Price per cup: €<span id="u1p">3</span></label><input class="bp-slider" id="u1" type="range" min="1" max="10" value="3"></div><div class="bp-meter"><span>Cups sold</span><div class="bp-progress bp-progress--tile"><div class="bp-progress__fill" id="u1q" style="width:80%"></div></div><span class="bp-meter__val" id="u1qv">80</span></div><div class="bp-meter"><span>Revenue</span><div class="bp-progress bp-progress--tile"><div class="bp-progress__fill" id="u1r" style="width:80%"></div></div><span class="bp-meter__val" id="u1rv">€240</span></div></div><a class="bp-source" href="#" style="align-self:flex-start;background:rgba(255,255,255,.6);color:var(--on-tile)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM15 3v4h4"></path></svg>Lecture 4 · slides 10–14</a><button class="bp-btn bp-btn--block bp-btn--on-tile">Next: check yourself</button></section>
+</div>
+<script>
+var p=document.getElementById('u1');
+p.addEventListener('input',function(){var v=+p.value,q=110-10*v,r=v*q;
+document.getElementById('u1p').textContent=v;
+document.getElementById('u1q').style.width=q+'%';document.getElementById('u1qv').textContent=q;
+document.getElementById('u1r').style.width=Math.round(r/3)+'%';document.getElementById('u1rv').textContent='€'+r;});
+</script>
+</body>
+</html>

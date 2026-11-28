@@ -1,0 +1,33 @@
+<!-- @dsCard group="Actions" height=100 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<style>
+body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.pv{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pv--phone{display:block;max-width:350px}
+.pv--phone>*+*{margin-top:12px}
+</style>
+</head>
+<body>
+<div class="pv pv--phone">
+<div class="bp-seg" role="tablist" data-single="aria-selected">
+<button class="bp-seg__item" role="tab" aria-selected="true">Overview</button>
+<button class="bp-seg__item" role="tab" aria-selected="false">Topics</button>
+<button class="bp-seg__item" role="tab" aria-selected="false">Mistakes</button>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-single]').forEach(function (g) {
+  var attr = g.getAttribute('data-single');
+  g.addEventListener('click', function (e) {
+    var b = e.target.closest('[' + attr + ']');
+    if (!b) return;
+    g.querySelectorAll('[' + attr + ']').forEach(function (x) { x.setAttribute(attr, x === b ? 'true' : 'false'); });
+  });
+});
+</script>
+</body>
+</html>

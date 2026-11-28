@@ -1,0 +1,46 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--bg)}
+.cover{position:relative;width:960px;height:288px;overflow:hidden;background:var(--bg)}
+.cover svg{position:absolute;inset:0}
+.c-inv{fill:var(--inverse);rx:var(--radius-xl)}
+.c-lilac{fill:var(--tile-lilac);rx:var(--radius-xl)}
+.c-mint{fill:var(--tile-mint);rx:var(--radius-xl)}
+.c-peach{fill:var(--tile-peach);rx:var(--radius-xl)}
+.c-sky{fill:var(--tile-sky)}
+.d-lilac{fill:var(--tile-lilac)}.d-mint{fill:var(--tile-mint)}.d-peach{fill:var(--tile-peach)}
+.d-ink{fill:var(--on-tile)}.d-white{fill:#FFFFFF}
+.name{position:absolute;left:32px;bottom:60px;margin:0;font:800 80px/.95 "Bricolage Grotesque","DM Sans",system-ui,sans-serif;letter-spacing:-.03em;color:var(--ink)}
+.tag{position:absolute;left:34px;bottom:30px;margin:0;font:500 14px/20px "DM Sans",system-ui,sans-serif;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="cover">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+<!-- blocks: inverse 224x152, tile-lilac 200x104, tile-mint 92x120, tile-peach 92x120, tile-sky pill 224x72
+     arrangement: a bento grid right of x=480, 24px (space-6) margins, 16px (space-4) gaps, two-wide tiles beside single ones
+     pattern: discs and pills, because the system is soft and friendly with large radii; they are the hero dots and a slider
+     scales: space-4, space-6, radius-xl on tiles, half the short side on the pill and discs -->
+<rect class="c-inv" x="496" y="24" width="224" height="152"></rect>
+<rect class="c-lilac" x="736" y="24" width="200" height="104"></rect>
+<rect class="c-mint" x="736" y="144" width="92" height="120"></rect>
+<rect class="c-peach" x="844" y="144" width="92" height="120"></rect>
+<rect class="c-sky" x="496" y="192" width="224" height="72" rx="36"></rect>
+<circle class="d-lilac" cx="532" cy="60" r="12"></circle>
+<circle class="d-mint" cx="564" cy="60" r="12"></circle>
+<circle class="d-peach" cx="596" cy="60" r="12"></circle>
+<rect class="d-white" x="760" y="72" width="152" height="8" rx="4"></rect>
+<rect class="d-ink" x="760" y="72" width="88" height="8" rx="4"></rect>
+<circle class="d-white" cx="848" cy="76" r="14"></circle>
+<circle class="d-ink" cx="848" cy="76" r="8"></circle>
+</svg>
+<h1 class="name">Bento Pop</h1>
+<p class="tag">Soft tiles, big numbers, one clear next step.</p>
+</div>
+</body>
+</html>

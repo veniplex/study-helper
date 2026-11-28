@@ -1,0 +1,22 @@
+<!-- @dsCard group="Inputs" height=360 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<style>
+body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.pv{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pv--phone{display:block;max-width:350px}
+.pv--phone>*+*{margin-top:12px}
+</style>
+</head>
+<body>
+<div class="pv pv--phone">
+<div class="bp-field"><label class="bp-field__label" for="f1">Course name</label><input class="bp-input" id="f1" placeholder="e.g. Microeconomics"><span class="bp-field__hint">Shown on your Today screen.</span></div>
+<div class="bp-field bp-field--error"><label class="bp-field__label" for="f2">Exam date</label><input class="bp-input" id="f2" value="31.02.2027"><span class="bp-field__hint">That date does not exist. Use DD.MM.YYYY.</span></div>
+<div class="bp-field"><label class="bp-field__label" for="f3">Your explanation</label><textarea class="bp-input" id="f3" rows="3">Price elasticity shows how strongly demand reacts when the price changes.</textarea></div>
+</div>
+
+</body>
+</html>
