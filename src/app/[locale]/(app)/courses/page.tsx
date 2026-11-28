@@ -1,12 +1,15 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { and, asc, eq, gte, inArray } from "drizzle-orm"
 import { GraduationCap } from "lucide-react"
 import { getFormatter, getTranslations } from "next-intl/server"
-import { db } from "@/db"
-import { studyEvent } from "@/db/schema"
 import { requireSession } from "@/lib/auth/session"
+import { getPreparednessByModule } from "@/lib/learning/stats-server"
 import { getStudyContext, type SemesterModule, type SemesterNode } from "@/lib/studies/context"
+import { getDueCardsByCourse } from "@/lib/dashboard/course-overview"
+import { getUpcomingExams } from "@/lib/dashboard/exams"
+import { readinessState } from "@/lib/dashboard/readiness-word"
+import { dayKeyInZone } from "@/lib/today"
+import { getUserTimeZone } from "@/lib/today-server"
 import { Link } from "@/i18n/navigation"
 import {
   BentoGrid,
@@ -16,140 +19,143 @@ import {
   TileEyebrow,
   TileMeta,
   TileTitle,
+  TopicStatus,
 } from "@/components/bento"
 import { ContextSwitcher } from "@/components/layout/context-switcher"
 import { PageHeader } from "@/components/layout/page-header"
+import { ModuleStatusBadge } from "@/components/learn/module-status-badge"
+import { CourseMenu, SemesterMenu } from "@/components/studies/entity-menus"
 import { ModuleDialog } from "@/components/studies/module-dialog"
+import { ModuleDisc } from "@/components/studies/module-disc"
 import { ProgramDialog } from "@/components/studies/program-dialog"
 import { SemesterDialog } from "@/components/studies/semester-dialog"
-import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
+import { cn } from "@/lib/utils"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav")
   return { title: t("courses") }
 }
 
-const EXAM_GOALS = new Set(["exam", "oral_exam"])
-
-/** Earliest upcoming exam per module: scheduled exam events and exam goals with a due date. */
-async function nextExamDates(
-  userId: string,
-  modules: SemesterModule[]
-): Promise<Map<string, Date>> {
-  const next = new Map<string, Date>()
-  if (modules.length === 0) return next
-  const now = new Date()
-  const today = now.toISOString().slice(0, 10)
-  const events = await db.query.studyEvent.findMany({
-    where: and(
-      eq(studyEvent.userId, userId),
-      eq(studyEvent.type, "exam"),
-      gte(studyEvent.startsAt, now),
-      inArray(
-        studyEvent.moduleId,
-        modules.map((m) => m.id)
-      )
-    ),
-    orderBy: [asc(studyEvent.startsAt)],
-    columns: { moduleId: true, startsAt: true },
-  })
-  const consider = (moduleId: string | null, date: Date) => {
-    if (!moduleId) return
-    const current = next.get(moduleId)
-    if (!current || date < current) next.set(moduleId, date)
-  }
-  for (const e of events) consider(e.moduleId, e.startsAt)
-  for (const m of modules) {
-    for (const g of m.goals) {
-      if (EXAM_GOALS.has(g.type) && g.dueDate && g.dueDate >= today) {
-        consider(m.id, new Date(`${g.dueDate}T00:00:00`))
-      }
-    }
-  }
-  return next
+type CourseFacts = {
+  /** Day key and days left of the next exam. */
+  exam: { date: string; daysLeft: number } | null
+  dueCards: number
+  preparedness: number | null
 }
-
-const statusBadge = {
-  planned: "outline",
-  active: "soft",
-  passed: "mint",
-  failed: "rose",
-} as const
 
 async function CourseTile({
   programId,
+  semesterId,
   module: mod,
-  examDate,
+  facts,
 }: {
   programId: string
+  semesterId: string
   module: SemesterModule
-  examDate: Date | undefined
+  facts: CourseFacts
 }) {
   const t = await getTranslations("courses")
-  const tStudies = await getTranslations("studies")
+  const tState = await getTranslations("today.exam.state")
   const format = await getFormatter()
-  const statusLabel = {
-    planned: tStudies("module.statusPlanned"),
-    active: tStudies("module.statusActive"),
-    passed: tStudies("module.statusPassed"),
-    failed: tStudies("module.statusFailed"),
-  }[mod.status]
+  const state = readinessState(facts.preparedness)
+  const examLine = facts.exam
+    ? t("nextExam", {
+        date: format.dateTime(new Date(`${facts.exam.date}T12:00:00Z`), {
+          day: "numeric",
+          month: "short",
+          timeZone: "UTC",
+        }),
+        days: facts.exam.daysLeft,
+      })
+    : t("noExam")
 
   return (
-    <Tile
-      as={Link}
-      href={`/studies/${programId}/${mod.id}`}
-      span={2}
-      className="gap-2 no-underline"
-    >
-      <TileEyebrow>
-        {[mod.code, mod.ects != null ? t("ects", { ects: mod.ects }) : null]
-          .filter(Boolean)
-          .join(" · ") || " "}
-      </TileEyebrow>
-      <TileTitle as="h3">{mod.name}</TileTitle>
-      <TileMeta>
-        {examDate
-          ? t("nextExam", { date: format.dateTime(examDate, { dateStyle: "medium" }) })
-          : t("noExam")}
-      </TileMeta>
-      <div>
-        <Badge variant={statusBadge[mod.status]}>{statusLabel}</Badge>
+    <GridItem span={2} className="relative">
+      <Tile
+        as={Link}
+        href={`/studies/${programId}/${mod.id}`}
+        className="h-full gap-2 pr-16 no-underline"
+      >
+        <ModuleDisc icon={mod.icon} name={mod.name} showInitial />
+        <TileEyebrow>
+          {[mod.code, mod.ects != null ? t("ects", { ects: mod.ects }) : null]
+            .filter(Boolean)
+            .join(" · ") || " "}
+        </TileEyebrow>
+        <TileTitle as="h3">{mod.name}</TileTitle>
+        <TileMeta>{examLine}</TileMeta>
+        <TileMeta>{t("dueCards", { count: facts.dueCards })}</TileMeta>
+        <TopicStatus
+          state={state}
+          stateWord={tState(state)}
+          showState
+          className="min-h-9! max-w-56 bg-transparent! px-0!"
+        >
+          {t("readiness")}
+        </TopicStatus>
+        <div>
+          <ModuleStatusBadge status={mod.status} />
+        </div>
+      </Tile>
+      <div className="absolute top-3 right-3">
+        <CourseMenu
+          semesterId={semesterId}
+          module={{
+            id: mod.id,
+            name: mod.name,
+            code: mod.code,
+            ects: mod.ects,
+            instructor: mod.instructor,
+            status: mod.status,
+            icon: mod.icon,
+            color: mod.color,
+          }}
+        />
       </div>
-    </Tile>
+    </GridItem>
   )
 }
 
 async function SemesterSection({
   semester,
   programId,
-  examDates,
-  heading,
+  facts,
 }: {
   semester: SemesterNode
   programId: string
-  examDates: Map<string, Date>
-  heading: string
+  facts: Map<string, CourseFacts>
 }) {
   const t = await getTranslations("courses")
   return (
-    <section aria-label={heading} className="flex flex-col gap-3">
+    <section aria-label={semester.name} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="bp-tile__title m-0">{heading}</h2>
-        <ModuleDialog semesterId={semester.id} />
+        <h2 className="bp-tile__title m-0">{semester.name}</h2>
+        <div className="flex items-center gap-1">
+          <ModuleDialog semesterId={semester.id} />
+          <SemesterMenu
+            programId={programId}
+            semester={{
+              id: semester.id,
+              name: semester.name,
+              startDate: semester.startDate,
+              endDate: semester.endDate,
+            }}
+          />
+        </div>
       </div>
       {semester.modules.length === 0 ? (
-        <p className="m-0 text-sm text-muted-foreground">{t("noModules")}</p>
+        <p className="bp-row__sub m-0">{t("noModules")}</p>
       ) : (
         <BentoGrid>
           {semester.modules.map((mod) => (
             <CourseTile
               key={mod.id}
               programId={programId}
+              semesterId={semester.id}
               module={mod}
-              examDate={examDates.get(mod.id)}
+              facts={facts.get(mod.id) ?? { exam: null, dueCards: 0, preparedness: null }}
             />
           ))}
         </BentoGrid>
@@ -170,10 +176,26 @@ async function CourseSections({
   activeSemesterId: string | null
 }) {
   const t = await getTranslations("courses")
-  const examDates = await nextExamDates(
-    userId,
-    tree.flatMap((s) => s.modules)
+  const timeZone = await getUserTimeZone(userId)
+  const today = dayKeyInZone(new Date(), timeZone)
+  const ids = tree.flatMap((s) => s.modules.map((m) => m.id))
+  const [exams, due, preparedness] = await Promise.all([
+    getUpcomingExams(userId, today, timeZone),
+    getDueCardsByCourse(userId, ids),
+    getPreparednessByModule(userId, ids),
+  ])
+  const examBy = new Map(exams.map((e) => [e.courseId, { date: e.date, daysLeft: e.daysLeft }]))
+  const facts = new Map<string, CourseFacts>(
+    ids.map((id) => [
+      id,
+      {
+        exam: examBy.get(id) ?? null,
+        dueCards: due.get(id) ?? 0,
+        preparedness: preparedness.get(id) ?? null,
+      },
+    ])
   )
+
   const activeIndex = Math.max(
     0,
     tree.findIndex((s) => s.id === activeSemesterId)
@@ -185,20 +207,9 @@ async function CourseSections({
 
   return (
     <div className="flex flex-col gap-6">
-      <SemesterSection
-        semester={active}
-        programId={programId}
-        examDates={examDates}
-        heading={active.name}
-      />
+      <SemesterSection semester={active} programId={programId} facts={facts} />
       {upcoming.map((s) => (
-        <SemesterSection
-          key={s.id}
-          semester={s}
-          programId={programId}
-          examDates={examDates}
-          heading={s.name}
-        />
+        <SemesterSection key={s.id} semester={s} programId={programId} facts={facts} />
       ))}
       {older.length > 0 && (
         <details className="group flex flex-col gap-3">
@@ -207,13 +218,7 @@ async function CourseSections({
           </summary>
           <div className="mt-3 flex flex-col gap-6">
             {older.map((s) => (
-              <SemesterSection
-                key={s.id}
-                semester={s}
-                programId={programId}
-                examDates={examDates}
-                heading={s.name}
-              />
+              <SemesterSection key={s.id} semester={s} programId={programId} facts={facts} />
             ))}
           </div>
         </details>
@@ -226,13 +231,13 @@ function CoursesSkeleton() {
   return (
     <BentoGrid>
       <GridItem span={2}>
-        <Skeleton variant="tile" />
+        <Skeleton variant="tile" className="h-64!" />
       </GridItem>
       <GridItem span={2}>
-        <Skeleton variant="tile" />
+        <Skeleton variant="tile" className="h-64!" />
       </GridItem>
       <GridItem span={2}>
-        <Skeleton variant="tile" />
+        <Skeleton variant="tile" className="h-64!" />
       </GridItem>
     </BentoGrid>
   )
@@ -262,7 +267,10 @@ export default async function CoursesPage() {
               <ContextSwitcher context={context} />
             </div>
             {context.tree.length > 0 && <SemesterDialog programId={program.id} />}
-            <Link href="/studies" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link
+              href="/studies"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "no-underline")}
+            >
               {t("managePrograms")}
             </Link>
           </div>

@@ -6,25 +6,77 @@ import { requireSession } from "@/lib/auth/session"
 import { getDashboardStats, getPreparednessByModule } from "@/lib/learning/stats-server"
 import { getModuleFinalGrades } from "@/lib/studies/grades-server"
 import { getStudyContext, type StudyContext } from "@/lib/studies/context"
+import { getUserCourses } from "@/lib/dashboard/courses"
+import { getDueCardsByCourse } from "@/lib/dashboard/course-overview"
+import { getUpcomingExams } from "@/lib/dashboard/exams"
+import { dayKeyInZone } from "@/lib/today"
+import { getUserTimeZone } from "@/lib/today-server"
 import { Link } from "@/i18n/navigation"
-import { Skeleton } from "@/components/bento"
+import { BentoGrid, GridItem, Skeleton } from "@/components/bento"
 import { PageHeader } from "@/components/layout/page-header"
+import { CourseReadinessList } from "@/components/learn/insights-courses"
 import { SemesterOverviewCard } from "@/components/learn/semester-overview-card"
-import { StatsCard } from "@/components/learn/stats-card"
+import {
+  ActivityHeatmap,
+  InsightStats,
+  StudyWeekTile,
+  TopCourseTile,
+} from "@/components/learn/stats-card"
 import { buttonVariants } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
+import { cn } from "@/lib/utils"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav")
   return { title: t("insights") }
 }
 
-async function StatsSection({ userId }: { userId: string }) {
+/** Study time, week bars, stat tiles and the activity heatmap. */
+async function StatsGroup({ userId }: { userId: string }) {
   const stats = await getDashboardStats(userId)
-  return <StatsCard stats={stats} />
+  return (
+    <>
+      <StudyWeekTile stats={stats} />
+      <TopCourseTile stats={stats} />
+      <InsightStats stats={stats} />
+      <ActivityHeatmap stats={stats} />
+    </>
+  )
 }
 
-async function OverviewSection({ userId, context }: { userId: string; context: StudyContext }) {
+/** Readiness per course (quiz results and card progress), exam countdown and cards due. */
+async function CoursesGroup({ userId }: { userId: string }) {
+  const timeZone = await getUserTimeZone(userId)
+  const today = dayKeyInZone(new Date(), timeZone)
+  const courses = (await getUserCourses(userId)).filter(
+    (c) => c.status === "active" || c.status === "planned"
+  )
+  const ids = courses.map((c) => c.id)
+  const [preparedness, due, exams] = await Promise.all([
+    getPreparednessByModule(userId, ids),
+    getDueCardsByCourse(userId, ids),
+    getUpcomingExams(userId, today, timeZone),
+  ])
+  const examBy = new Map(exams.map((e) => [e.courseId, e.daysLeft]))
+  return (
+    <GridItem span="full">
+      <CourseReadinessList
+        rows={courses.map((c) => ({
+          id: c.id,
+          programId: c.programId,
+          name: c.name,
+          icon: c.icon,
+          preparedness: preparedness.get(c.id) ?? null,
+          dueCards: due.get(c.id) ?? 0,
+          examDaysLeft: examBy.get(c.id) ?? null,
+        }))}
+      />
+    </GridItem>
+  )
+}
+
+/** Grades and semesters, with the target grade simulator. */
+async function OverviewGroup({ userId, context }: { userId: string; context: StudyContext }) {
   const program = context.activeProgram
   const info = context.programs.find((p) => p.id === program?.id)
   if (!program || !info) return null
@@ -34,32 +86,34 @@ async function OverviewSection({ userId, context }: { userId: string; context: S
     getPreparednessByModule(userId, moduleIds),
   ])
   return (
-    <SemesterOverviewCard
-      programId={program.id}
-      gradingSystem={info.gradingSystem}
-      targetEcts={info.targetEcts}
-      gradeGoal={info.gradeGoal}
-      currentSemesterId={context.currentSemesterId}
-      semesters={context.tree.map((s) => ({
-        id: s.id,
-        name: s.name,
-        startDate: s.startDate,
-        endDate: s.endDate,
-        modules: s.modules,
-      }))}
-      finalGrades={finalGrades}
-      preparedness={preparedness}
-    />
+    <GridItem span="full">
+      <SemesterOverviewCard
+        programId={program.id}
+        gradingSystem={info.gradingSystem}
+        targetEcts={info.targetEcts}
+        gradeGoal={info.gradeGoal}
+        currentSemesterId={context.currentSemesterId}
+        semesters={context.tree.map((s) => ({
+          id: s.id,
+          name: s.name,
+          startDate: s.startDate,
+          endDate: s.endDate,
+          modules: s.modules,
+        }))}
+        finalGrades={finalGrades}
+        preparedness={preparedness}
+      />
+    </GridItem>
   )
 }
 
-function SectionSkeleton() {
-  return <Skeleton variant="tile" className="h-64!" />
+function GroupSkeleton({ className }: { className?: string }) {
+  return <Skeleton variant="tile" className={cn("bp-col-full", className)} />
 }
 
 /**
- * Insights: where the numbers live. For now it hosts the learning statistics and the
- * semester and grade overview that used to sit on the dashboard.
+ * Insights: where the numbers live. Study time and activity, readiness per course, and the
+ * grades and semesters that used to sit on the dashboard. Each group streams in on its own.
  */
 export default async function InsightsPage() {
   const session = await requireSession()
@@ -67,7 +121,7 @@ export default async function InsightsPage() {
   const context = await getStudyContext(session.user.id)
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <PageHeader title={t("title")} eyebrow={context.activeProgram?.name} />
       {!context.activeProgram ? (
         <EmptyState
@@ -75,21 +129,24 @@ export default async function InsightsPage() {
           title={t("emptyTitle")}
           description={t("emptyText")}
           action={
-            <Link href="/courses" className={buttonVariants()}>
+            <Link href="/courses" className={cn(buttonVariants(), "no-underline")}>
               {t("toCourses")}
             </Link>
           }
         />
       ) : (
-        <>
-          <Suspense fallback={<SectionSkeleton />}>
-            <StatsSection userId={session.user.id} />
+        <BentoGrid className="bp-grid--dense">
+          <Suspense fallback={<GroupSkeleton className="h-72!" />}>
+            <StatsGroup userId={session.user.id} />
           </Suspense>
-          <Suspense fallback={<SectionSkeleton />}>
-            <OverviewSection userId={session.user.id} context={context} />
+          <Suspense fallback={<GroupSkeleton className="h-48!" />}>
+            <CoursesGroup userId={session.user.id} />
           </Suspense>
-        </>
+          <Suspense fallback={<GroupSkeleton className="h-64!" />}>
+            <OverviewGroup userId={session.user.id} context={context} />
+          </Suspense>
+        </BentoGrid>
       )}
-    </div>
+    </>
   )
 }

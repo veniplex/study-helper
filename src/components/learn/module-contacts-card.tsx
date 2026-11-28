@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Loader2, Mail, MoreHorizontal, Pencil, Plus, Trash2, UserRound } from "lucide-react"
+import { Loader2, Mail, Plus } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { useRouter } from "@/i18n/navigation"
@@ -10,22 +10,11 @@ import {
   deleteContact,
   updateContact,
 } from "@/app/[locale]/(app)/studies/contact-actions"
+import { List } from "@/components/bento"
 import { ConfirmDeleteDialog } from "@/components/studies/confirm-delete-dialog"
-import { EntityContextMenu, type ContextMenuAction } from "@/components/entity-context-menu"
+import { RowMenu } from "@/components/studies/row-menu"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
@@ -36,6 +25,7 @@ export type ModuleContact = {
   role: string | null
 }
 
+/** People for a course (lecturer, tutor, examiner) as list rows with edit and delete. */
 export function ModuleContactsCard({
   moduleId,
   contacts,
@@ -91,80 +81,49 @@ export function ModuleContactsCard({
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+    <section aria-label={t("title")} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 px-1">
         <div>
-          <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
+          <h2 className="bp-tile__eyebrow m-0">{t("title")}</h2>
+          <p className="bp-row__sub m-0">{t("description")}</p>
         </div>
         <Button variant="outline" size="sm" onClick={openNew}>
-          <Plus className="size-4" />
+          <Plus className="size-4" aria-hidden="true" />
           {t("add")}
         </Button>
-      </CardHeader>
-      <CardContent>
+      </div>
+      <List>
         {contacts.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("empty")}</p>
+          <div className="bp-row">
+            <span className="bp-row__sub">{t("empty")}</span>
+          </div>
         ) : (
-          <ul className="space-y-2">
-            {contacts.map((c) => {
-              const actions: ContextMenuAction[] = [
-                { label: tCommon("edit"), icon: Pencil, onSelect: () => openEdit(c) },
-                {
-                  label: tCommon("delete"),
-                  icon: Trash2,
-                  destructive: true,
-                  onSelect: () => setDeleteTarget(c),
-                  separatorBefore: true,
-                },
-              ]
-              return (
-                <EntityContextMenu key={c.id} items={actions} label={c.name}>
-                  <li className="group flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm">
-                    <UserRound className="text-muted-foreground size-4 shrink-0" />
-                    <span className="font-medium">{c.name}</span>
-                    {c.role && <span className="text-muted-foreground text-xs">{c.role}</span>}
-                    {c.email && (
-                      <a
-                        href={`mailto:${c.email}`}
-                        className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs underline-offset-4 hover:underline"
-                      >
-                        <Mail className="size-3" />
-                        {c.email}
-                      </a>
-                    )}
-                    <span className="ml-auto">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={
-                            <button
-                              type="button"
-                              className="text-muted-foreground hover:text-foreground rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 data-popup-open:opacity-100"
-                              aria-label={c.name}
-                            />
-                          }
-                        >
-                          <MoreHorizontal className="size-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40">
-                          <DropdownMenuItem onClick={() => openEdit(c)}>
-                            <Pencil className="size-4" />
-                            {tCommon("edit")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(c)}>
-                            <Trash2 className="size-4" />
-                            {tCommon("delete")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </span>
-                  </li>
-                </EntityContextMenu>
-              )
-            })}
-          </ul>
+          contacts.map((c) => (
+            <div key={c.id} className="bp-row">
+              <span className="bp-row__text">
+                <span className="bp-row__title">{c.name}</span>
+                {c.role && <span className="bp-row__sub">{c.role}</span>}
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                {c.email && (
+                  <a
+                    href={`mailto:${c.email}`}
+                    className="bp-iconbtn text-accent-brand bg-transparent!"
+                    aria-label={`${t("email")}: ${c.email}`}
+                  >
+                    <Mail className="size-5" aria-hidden="true" />
+                  </a>
+                )}
+                <RowMenu
+                  label={c.name}
+                  onEdit={() => openEdit(c)}
+                  onDelete={() => setDeleteTarget(c)}
+                />
+              </span>
+            </div>
+          ))
         )}
-      </CardContent>
+      </List>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
@@ -210,6 +169,6 @@ export function ModuleContactsCard({
           if (deleteTarget) await onDelete(deleteTarget.id)
         }}
       />
-    </Card>
+    </section>
   )
 }

@@ -1,41 +1,21 @@
 "use client"
 
 import * as React from "react"
-import {
-  BookMarked,
-  FileText,
-  FolderKanban,
-  GraduationCap,
-  ListChecks,
-  Mic,
-  Plus,
-  Presentation,
-  Target,
-} from "lucide-react"
+import { Plus } from "lucide-react"
 import { useTranslations } from "next-intl"
 import type { GoalType, GradingSystem } from "@/db/schema/studies"
+import { List, Tile, TileMeta, TileTitle } from "@/components/bento"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { GoalDialog } from "@/components/studies/goal-dialog"
 import {
-  GoalCard,
+  GOAL_ICON,
+  GoalRow,
   type BonusProgressDTO,
   type GoalCardData,
   type GoalReadinessDTO,
 } from "@/components/learn/goal-card"
 
-const GOAL_ICON: Record<GoalType, React.ComponentType<{ className?: string }>> = {
-  exam: GraduationCap,
-  assignments: ListChecks,
-  term_paper: FileText,
-  presentation: Presentation,
-  oral_exam: Mic,
-  project: FolderKanban,
-  thesis: BookMarked,
-  other: Target,
-}
-
-/** Types offered as quick-setup chips (empty state + add menu). */
+/** Types offered as quick-setup chips (empty state). */
 const CHIP_TYPES: GoalType[] = [
   "exam",
   "assignments",
@@ -48,6 +28,10 @@ const CHIP_TYPES: GoalType[] = [
 
 type DialogState = { mode: "closed" } | { mode: "create"; type: GoalType }
 
+/**
+ * Goals and grades of a course as a list of rows; each row opens its details in a sheet.
+ * The add button and the empty-state chips create a goal.
+ */
 export function ModuleGoalsCard({
   moduleId,
   basePath,
@@ -72,25 +56,6 @@ export function ModuleGoalsCard({
     if (!open) setDialog({ mode: "closed" })
   }
 
-  const chips = (
-    <div className="flex flex-wrap gap-1.5">
-      {CHIP_TYPES.map((gt) => {
-        const Icon = GOAL_ICON[gt]
-        return (
-          <button
-            key={gt}
-            type="button"
-            onClick={() => setDialog({ mode: "create", type: gt })}
-            className="hover:bg-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors"
-          >
-            <Icon className="size-3.5" />
-            {t(`types.${gt}`)}
-          </button>
-        )
-      })}
-    </div>
-  )
-
   const dialogEl = dialog.mode !== "closed" && (
     <GoalDialog
       key={`new-${dialog.type}`}
@@ -103,48 +68,61 @@ export function ModuleGoalsCard({
 
   if (cards.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("cardTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="space-y-0.5">
-            <p className="font-medium">{t("emptyTitle")}</p>
-            <p className="text-muted-foreground text-sm">{t("emptyPrompt")}</p>
-          </div>
-          {chips}
-        </CardContent>
+      <Tile className="gap-3">
+        <TileTitle>{t("cardTitle")}</TileTitle>
+        <div>
+          <p className="bp-row__title m-0">{t("emptyTitle")}</p>
+          <TileMeta>{t("emptyPrompt")}</TileMeta>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {CHIP_TYPES.map((gt) => {
+            const Icon = GOAL_ICON[gt]
+            return (
+              <button
+                key={gt}
+                type="button"
+                onClick={() => setDialog({ mode: "create", type: gt })}
+                className="bp-chip"
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {t(`types.${gt}`)}
+              </button>
+            )
+          })}
+        </div>
         {dialogEl}
-      </Card>
+      </Tile>
     )
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t("cardTitle")}</h2>
+    <section aria-label={t("cardTitle")} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h2 className="bp-tile__eyebrow m-0">{t("cardTitle")}</h2>
         <Button
           variant="outline"
           size="sm"
           onClick={() => setDialog({ mode: "create", type: "exam" })}
         >
-          <Plus className="size-4" />
+          <Plus className="size-4" aria-hidden="true" />
           {t("add")}
         </Button>
       </div>
-      {cards.map((data) => (
-        <GoalCard
-          key={data.goal.id}
-          moduleId={moduleId}
-          basePath={basePath}
-          data={data}
-          gradingSystem={gradingSystem}
-          stats={stats}
-          bonus={bonus}
-          readiness={readiness}
-        />
-      ))}
+      <List>
+        {cards.map((data) => (
+          <GoalRow
+            key={data.goal.id}
+            moduleId={moduleId}
+            basePath={basePath}
+            data={data}
+            gradingSystem={gradingSystem}
+            stats={stats}
+            bonus={bonus}
+            readiness={readiness}
+          />
+        ))}
+      </List>
       {dialogEl}
-    </div>
+    </section>
   )
 }

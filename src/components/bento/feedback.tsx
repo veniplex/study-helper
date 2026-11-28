@@ -17,19 +17,29 @@ type BannerProps = Omit<React.ComponentProps<"div">, "title"> & {
   tone?: BannerTone
   /** Bold short statement; the body is one sentence. Colour is never the only signal. */
   title: React.ReactNode
+  /** Optional action (a small outline Button) that sits at the end of the banner. */
+  action?: React.ReactNode
 }
 
 /** Inline message that explains something the app did or needs. */
-export function Banner({ tone = "info", title, children, className, ...props }: BannerProps) {
+export function Banner({
+  tone = "info",
+  title,
+  action,
+  children,
+  className,
+  ...props
+}: BannerProps) {
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
       className={cn("bp-banner", bannerClass[tone], className)}
       {...props}
     >
-      <span>
+      <span className="min-w-0 flex-1">
         <strong>{title}</strong> {children}
       </span>
+      {action && <span className="shrink-0 self-center">{action}</span>}
     </div>
   )
 }

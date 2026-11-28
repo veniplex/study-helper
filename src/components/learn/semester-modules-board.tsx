@@ -22,34 +22,25 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { ArrowRight, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
-import { useTranslations } from "next-intl"
+import { GripVertical, Plus } from "lucide-react"
 import { useActionErrorToast } from "@/components/action-error-toast"
-import { useRouter } from "@/i18n/navigation"
+import { Link, useRouter } from "@/i18n/navigation"
 import {
   deleteModule,
   deleteSemester,
   reorderModulesAcrossSemesters,
 } from "@/app/[locale]/(app)/studies/actions"
 import type { SemesterModule } from "@/lib/studies/context"
-import { getModuleColorClasses, getModuleIcon } from "@/lib/module-visuals"
+import { readinessState } from "@/lib/dashboard/readiness-word"
+import { IconButton, ProgressBar } from "@/components/bento"
 import { ConfirmDeleteDialog } from "@/components/studies/confirm-delete-dialog"
-import { EntityContextMenu } from "@/components/entity-context-menu"
 import { ModuleDialog } from "@/components/studies/module-dialog"
+import { ModuleDisc } from "@/components/studies/module-disc"
+import { RowMenu } from "@/components/studies/row-menu"
 import { SemesterDialog } from "@/components/studies/semester-dialog"
 import { ModuleStatusBadge } from "@/components/learn/module-status-badge"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Link } from "@/i18n/navigation"
+import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-
-function ModuleGlyph({ iconKey, className }: { iconKey: string | null; className?: string }) {
-  return React.createElement(getModuleIcon(iconKey), { className })
-}
 
 export type BoardSemester = {
   id: string
@@ -62,6 +53,8 @@ export type BoardSemester = {
 }
 
 export type BoardLabels = {
+  course: string
+  status: string
   examType: string
   ects: string
   grade: string
@@ -69,14 +62,27 @@ export type BoardLabels = {
   noModules: string
   toPlan: string
   currentSemester: string
+  addCourse: string
+  reorder: string
+  thesis: string
+  readiness: Record<"solid" | "shaky" | "weak" | "new", string>
 }
 
 const CONTAINER_PREFIX = "sem:"
+
+/** One shared column template so header and rows line up inside the scrolling table. */
+const ROW_GRID =
+  "grid min-w-[46rem] grid-cols-[2.75rem_minmax(11rem,1fr)_6rem_7rem_3rem_3.5rem_9rem_2.75rem] items-center gap-x-3"
 
 function initColumns(semesters: BoardSemester[]): Record<string, string[]> {
   return Object.fromEntries(semesters.map((s) => [s.id, s.modules.map((m) => m.id)]))
 }
 
+/**
+ * Courses by semester with grade and readiness. Rows can be dragged (pointer or keyboard)
+ * within a semester or into another; each row and each semester header has an edit and a
+ * delete menu, so everything the 1.x board did stays reachable.
+ */
 export function SemesterModulesBoard({
   programId,
   semesters,
@@ -97,21 +103,18 @@ export function SemesterModulesBoard({
     initColumns(semesters)
   )
   const [activeId, setActiveId] = React.useState<string | null>(null)
-  // Snapshot taken at drag start — lets us skip the write entirely when a
-  // drag ends up back where it started (no DB round-trip for a plain click).
+  // Snapshot taken at drag start: lets us skip the write when a drag ends where it started.
   const dragStartColumns = React.useRef<Record<string, string[]> | null>(null)
   const [prevSemesters, setPrevSemesters] = React.useState(semesters)
-  // KeyboardSensor alongside the pointer one: moving a module to another
-  // semester exists only as a drag, so without it that action is unreachable
-  // without a mouse.
+  // The keyboard sensor sits next to the pointer one: moving a course to another semester
+  // exists only as a drag, so without it that action would need a mouse.
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
-  // Sync with server data after a revalidate (React "derived state" pattern).
-  // Skipped mid-drag/pending-refresh so the just-set optimistic order isn't
-  // clobbered by a stale server response racing the mutation.
+  // Sync with server data after a revalidate (React "derived state" pattern). Skipped
+  // mid-drag so the optimistic order is not clobbered by a stale server response.
   if (prevSemesters !== semesters && activeId == null) {
     setPrevSemesters(semesters)
     setColumns(initColumns(semesters))
@@ -148,11 +151,7 @@ export function SemesterModulesBoard({
       return {
         ...cols,
         [activeContainer]: activeItems.filter((id) => id !== activeId),
-        [overContainer]: [
-          ...overItems.slice(0, newIndex),
-          activeId,
-          ...overItems.slice(newIndex),
-        ],
+        [overContainer]: [...overItems.slice(0, newIndex), activeId, ...overItems.slice(newIndex)],
       }
     })
   }
@@ -181,8 +180,7 @@ export function SemesterModulesBoard({
       }
     }
 
-    // Dropped back exactly where it started (e.g. a plain click) — no need
-    // to touch the database or trigger a refresh.
+    // Dropped back exactly where it started (a plain click): no database write, no refresh.
     const unchanged =
       JSON.stringify(finalColumns[activeContainer]) ===
         JSON.stringify(startColumns[activeContainer]) &&
@@ -194,8 +192,7 @@ export function SemesterModulesBoard({
       await reorderModulesAcrossSemesters(
         Object.entries(finalColumns).map(([semesterId, ids]) => ({ semesterId, ids }))
       )
-      // Keep the optimistic order on screen while the server data streams
-      // back in, instead of suspending the board on every drop.
+      // Keep the optimistic order on screen while the server data streams back in.
       React.startTransition(() => {
         router.refresh()
       })
@@ -223,44 +220,40 @@ export function SemesterModulesBoard({
       onDragEnd={onDragEnd}
       onDragCancel={onDragCancel}
     >
-      {semesters.map((sem) => (
-        <div key={sem.id} className="overflow-x-auto">
-          <div className="min-w-[40rem] space-y-2">
-            <SemesterHeaderRow programId={programId} semester={sem} labels={labels} />
-            <SemesterDropZone
-              semesterId={sem.id}
-              ids={columns[sem.id] ?? []}
-              modulesById={modulesById}
-              gradeLabel={gradeLabel}
-              preparedness={preparedness}
-              programId={programId}
-              labels={labels}
-            />
-            <div className="flex justify-end">
-              <Link
-                href={`/plan/${sem.id}`}
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs"
-              >
-                {labels.toPlan}
-                <ArrowRight className="size-3" />
-              </Link>
+      <div className="flex flex-col gap-3">
+        {semesters.map((sem) => (
+          <section key={sem.id} aria-label={sem.name} className="bp-list">
+            <SemesterHeader programId={programId} semester={sem} labels={labels} />
+            {/* Only the table scrolls sideways on a phone; the semester header stays in view. */}
+            <div className="overflow-x-auto">
+              <div className={cn(ROW_GRID, "border-b border-border pb-2")} aria-hidden="true">
+                <span />
+                <span className="bp-row__sub">{labels.course}</span>
+                <span className="bp-row__sub">{labels.status}</span>
+                <span className="bp-row__sub">{labels.examType}</span>
+                <span className="bp-row__sub text-right">{labels.ects}</span>
+                <span className="bp-row__sub text-right">{labels.grade}</span>
+                <span className="bp-row__sub">{labels.prep}</span>
+                <span />
+              </div>
+              <SemesterDropZone
+                semesterId={sem.id}
+                ids={columns[sem.id] ?? []}
+                modulesById={modulesById}
+                gradeLabel={gradeLabel}
+                preparedness={preparedness}
+                programId={programId}
+                labels={labels}
+              />
             </div>
-          </div>
-        </div>
-      ))}
+          </section>
+        ))}
+      </div>
       <DragOverlay>
         {activeModule && (
-          <div className="bg-card flex items-center gap-2 rounded-md border px-2 py-1 shadow-lg">
-            <span
-              className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded",
-                getModuleColorClasses(activeModule.color).soft,
-                getModuleColorClasses(activeModule.color).text
-              )}
-            >
-              <ModuleGlyph iconKey={activeModule.icon} className="size-3.5" />
-            </span>
-            <span className="truncate text-sm font-medium">{activeModule.name}</span>
+          <div className="bg-surface shadow-pop flex items-center gap-2 rounded-xl px-3 py-2">
+            <ModuleDisc icon={activeModule.icon} name={activeModule.name} size="sm" />
+            <span className="truncate text-sm font-bold">{activeModule.name}</span>
           </div>
         )}
       </DragOverlay>
@@ -268,7 +261,7 @@ export function SemesterModulesBoard({
   )
 }
 
-function SemesterHeaderRow({
+function SemesterHeader({
   programId,
   semester: sem,
   labels,
@@ -277,79 +270,35 @@ function SemesterHeaderRow({
   semester: BoardSemester
   labels: BoardLabels
 }) {
-  const tCommon = useTranslations("common")
-  const tStudies = useTranslations("studies")
   const router = useRouter()
   const [addModuleOpen, setAddModuleOpen] = React.useState(false)
   const [editOpen, setEditOpen] = React.useState(false)
   const [deleteOpen, setDeleteOpen] = React.useState(false)
 
   return (
-    <EntityContextMenu
-      label={sem.name}
-      items={[
-        { label: tStudies("newModule"), icon: Plus, onSelect: () => setAddModuleOpen(true) },
-        { label: tCommon("edit"), icon: Pencil, onSelect: () => setEditOpen(true), separatorBefore: true },
-        { label: tCommon("delete"), icon: Trash2, destructive: true, onSelect: () => setDeleteOpen(true) },
-      ]}
-    >
-    <div className="group flex items-center gap-3 border-b pb-1.5">
-      <span className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="truncate font-medium">{sem.name}</span>
-        <button
-          type="button"
-          onClick={() => setAddModuleOpen(true)}
-          className="text-muted-foreground hover:text-foreground shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100"
-          title={tStudies("newModule")}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 pb-1">
+      <h3 className="bp-tile__title m-0 text-lg">{sem.name}</h3>
+      {sem.isCurrent && <Badge variant="soft">{labels.currentSemester}</Badge>}
+      {sem.dateRangeLabel && <span className="bp-row__sub">{sem.dateRangeLabel}</span>}
+      <span className="ml-auto flex items-center gap-1">
+        <Link
+          href={`/plan/${sem.id}`}
+          className="text-accent-brand inline-flex min-h-11 items-center px-2 text-sm font-bold no-underline"
         >
-          <Plus className="size-3.5" />
-          <span className="sr-only">{tStudies("newModule")}</span>
-        </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 data-popup-open:opacity-100"
-                aria-label={sem.name}
-              />
-            }
-          >
-            <MoreHorizontal className="size-3.5" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuItem onClick={() => setEditOpen(true)}>
-              <Pencil className="size-4" />
-              {tCommon("edit")}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="size-4" />
-              {tCommon("delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {sem.isCurrent && (
-          <span className="shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
-            {labels.currentSemester}
-          </span>
-        )}
-        {sem.dateRangeLabel && (
-          <span className="text-muted-foreground shrink-0 text-xs">{sem.dateRangeLabel}</span>
-        )}
-      </span>
-      {/* Column labels — same fixed widths as the module rows below */}
-      <span className="w-20 shrink-0" />
-      <span className="text-muted-foreground w-20 shrink-0 truncate text-xs font-medium">
-        {labels.examType}
-      </span>
-      <span className="text-muted-foreground w-9 shrink-0 truncate text-right text-xs font-medium">
-        {labels.ects}
-      </span>
-      <span className="text-muted-foreground w-9 shrink-0 truncate text-right text-xs font-medium">
-        {labels.grade}
-      </span>
-      <span className="text-muted-foreground w-28 shrink-0 truncate text-xs font-medium">
-        {labels.prep}
+          {labels.toPlan}
+        </Link>
+        <IconButton
+          label={`${labels.addCourse}: ${sem.name}`}
+          onClick={() => setAddModuleOpen(true)}
+          className="bg-transparent!"
+        >
+          <Plus className="size-5" aria-hidden="true" />
+        </IconButton>
+        <RowMenu
+          label={sem.name}
+          onEdit={() => setEditOpen(true)}
+          onDelete={() => setDeleteOpen(true)}
+        />
       </span>
 
       <ModuleDialog semesterId={sem.id} open={addModuleOpen} onOpenChange={setAddModuleOpen} />
@@ -369,7 +318,6 @@ function SemesterHeaderRow({
         }}
       />
     </div>
-    </EntityContextMenu>
   )
 }
 
@@ -393,28 +341,27 @@ function SemesterDropZone({
   const { setNodeRef, isOver } = useDroppable({ id: `${CONTAINER_PREFIX}${semesterId}` })
 
   return (
-    <div ref={setNodeRef} className={cn("rounded-md", isOver && "bg-accent/40")}>
+    <div ref={setNodeRef} className={cn("min-h-4 rounded-lg", isOver && "bg-surface-2")}>
       {ids.length === 0 ? (
-        <p className="text-muted-foreground py-2 text-sm">{labels.noModules}</p>
+        <p className="bp-row__sub m-0 py-4">{labels.noModules}</p>
       ) : (
-        <div className="space-y-1">
-          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            {ids.map((id) => {
-              const mod = modulesById.get(id)
-              if (!mod) return null
-              return (
-                <ModuleRow
-                  key={id}
-                  module={mod}
-                  semesterId={semesterId}
-                  programId={programId}
-                  gradeLabel={gradeLabel.get(id) ?? "–"}
-                  prep={mod.status === "active" ? (preparedness.get(id) ?? null) : null}
-                />
-              )
-            })}
-          </SortableContext>
-        </div>
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          {ids.map((id) => {
+            const mod = modulesById.get(id)
+            if (!mod) return null
+            return (
+              <ModuleRow
+                key={id}
+                module={mod}
+                semesterId={semesterId}
+                programId={programId}
+                gradeLabel={gradeLabel.get(id) ?? "–"}
+                prep={mod.status === "active" ? (preparedness.get(id) ?? null) : null}
+                labels={labels}
+              />
+            )
+          })}
+        </SortableContext>
       )}
     </div>
   )
@@ -426,124 +373,75 @@ function ModuleRow({
   programId,
   gradeLabel,
   prep,
+  labels,
 }: {
   module: SemesterModule
   semesterId: string
   programId: string
   gradeLabel: string
   prep: number | null
+  labels: BoardLabels
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: m.id,
   })
-  const tCommon = useTranslations("common")
-  const tStudiesModule = useTranslations("studies.module")
   const router = useRouter()
   const [editOpen, setEditOpen] = React.useState(false)
   const [deleteOpen, setDeleteOpen] = React.useState(false)
-  const color = getModuleColorClasses(m.color)
 
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "flex items-center gap-3 rounded-md py-1 text-sm",
-        isDragging && "bg-muted/50 opacity-70"
+        ROW_GRID,
+        "min-h-15 border-b border-border text-sm last:border-b-0",
+        isDragging && "bg-surface-2 opacity-70"
       )}
     >
       <button
         type="button"
-        className="text-muted-foreground hover:text-foreground w-5 shrink-0 cursor-grab touch-none"
+        className="text-muted-foreground hover:text-foreground flex size-11 cursor-grab touch-none items-center justify-center rounded-full"
+        aria-label={`${labels.reorder}: ${m.name}`}
         {...attributes}
         {...listeners}
       >
-        <GripVertical className="size-4" />
+        <GripVertical className="size-5" aria-hidden="true" />
       </button>
-      <EntityContextMenu
-        label={m.name}
-        items={[
-          { label: tCommon("edit"), icon: Pencil, onSelect: () => setEditOpen(true) },
-          { label: tCommon("delete"), icon: Trash2, destructive: true, onSelect: () => setDeleteOpen(true), separatorBefore: true },
-        ]}
-      >
-      <span className="group/name flex min-w-0 flex-1 items-center gap-1">
+      <span className="flex min-w-0 items-center gap-2">
         <Link
           href={`/studies/${programId}/${m.id}`}
-          className="flex min-w-0 flex-1 items-center gap-2 font-medium underline-offset-4 hover:underline"
+          className="flex min-h-11 min-w-0 items-center gap-2 font-bold underline-offset-4 hover:underline"
         >
-          <span
-            className={cn(
-              "flex size-6 shrink-0 items-center justify-center rounded",
-              color.soft,
-              color.text
-            )}
-          >
-            <ModuleGlyph iconKey={m.icon} className="size-3.5" />
-          </span>
+          <ModuleDisc icon={m.icon} name={m.name} size="sm" />
           <span className="truncate">{m.name}</span>
-          {m.isThesis && (
-            <span className="bg-violet-500/15 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium text-violet-700 dark:text-violet-300">
-              {tStudiesModule("thesisBadge")}
-            </span>
-          )}
         </Link>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-1 opacity-0 transition-opacity group-hover/name:opacity-100 data-popup-open:opacity-100"
-                aria-label={m.name}
-              />
-            }
-          >
-            <MoreHorizontal className="size-3.5" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuItem onClick={() => setEditOpen(true)}>
-              <Pencil className="size-4" />
-              {tCommon("edit")}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="size-4" />
-              {tCommon("delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {m.isThesis && <Badge variant="soft">{labels.thesis}</Badge>}
       </span>
-      </EntityContextMenu>
-      <span className="w-20 shrink-0">
+      <span>
         <ModuleStatusBadge status={m.status} />
       </span>
-      <span className="text-muted-foreground w-20 shrink-0 truncate text-xs">
-        {m.examType ?? "–"}
-      </span>
-      <span className="text-muted-foreground w-9 shrink-0 truncate text-right text-xs tabular-nums">
-        {m.ects ?? "–"}
-      </span>
-      <span className="w-9 shrink-0 text-right text-xs tabular-nums">{gradeLabel}</span>
+      <span className="bp-row__sub truncate">{m.examType ?? "–"}</span>
+      <span className="bp-row__sub text-right tabular-nums">{m.ects ?? "–"}</span>
+      <span className="text-right font-bold tabular-nums">{gradeLabel}</span>
       {m.status === "active" ? (
-        <span className="flex w-28 shrink-0 items-center gap-2">
-          <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
-            {prep != null && (
-              <span className="bg-primary block h-full rounded-full" style={{ width: `${prep}%` }} />
-            )}
+        <span className="flex flex-col gap-1">
+          <span className="flex items-center justify-between gap-2 text-xs tabular-nums">
+            <span>{labels.readiness[readinessState(prep)]}</span>
+            <span className="font-bold">{prep != null ? `${prep}%` : "–"}</span>
           </span>
-          <span className="text-muted-foreground w-8 text-right text-xs tabular-nums">
-            {prep != null ? `${prep}%` : "–"}
-          </span>
+          <ProgressBar value={prep ?? 0} label={`${labels.prep}: ${prep != null ? prep : 0} %`} />
         </span>
       ) : (
-        <span className="text-muted-foreground w-28 shrink-0 text-xs">–</span>
+        <span className="bp-row__sub">–</span>
       )}
-
-      <ModuleDialog
-        semesterId={semesterId}
-        module={m}
-        open={editOpen}
-        onOpenChange={setEditOpen}
+      <RowMenu
+        label={m.name}
+        onEdit={() => setEditOpen(true)}
+        onDelete={() => setDeleteOpen(true)}
       />
+
+      <ModuleDialog semesterId={semesterId} module={m} open={editOpen} onOpenChange={setEditOpen} />
       <ConfirmDeleteDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

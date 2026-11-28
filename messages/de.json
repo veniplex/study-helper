@@ -578,7 +578,8 @@
         "website": "Website",
         "other": "Sonstiges"
       },
-      "edit": "Bearbeiten"
+      "edit": "Bearbeiten",
+      "opensNewTab": "(öffnet in neuem Tab)"
     },
     "deleteConfirm": "Wirklich löschen? Alle enthaltenen Daten gehen verloren.",
     "managePrograms": "Studiengänge verwalten",
@@ -608,7 +609,8 @@
       "percentField": "Ergebnis in %",
       "dateField": "Datum",
       "passedField": "Bestanden",
-      "noteField": "Notiz"
+      "noteField": "Notiz",
+      "deleteAttempt": "Versuch löschen"
     },
     "bonus": {
       "title": "Bonus-Fortschritt",
@@ -617,7 +619,9 @@
       "met": "Bonus aktiv",
       "notMet": "Bonus noch nicht erreicht",
       "rulePercent": "+{value} Prozentpunkte",
-      "ruleSteps": "{value} Notenschritte besser"
+      "ruleSteps": "{value} Notenschritte besser",
+      "reached": "erreicht",
+      "open": "offen"
     },
     "programSettings": {
       "title": "Studiengang-Einstellungen",
@@ -636,7 +640,60 @@
       "targetEcts": "Ziel-ECTS",
       "gradingSystem": "Notensystem",
       "thesisMaxAttempts": "Thesis-Versuche"
-    }
+    },
+    "overview": {
+      "hero": {
+        "eyebrow": "Als Nächstes in diesem Kurs",
+        "minutes": "Min.",
+        "cards": "{count, plural, one {# Karte fällig} other {# Karten fällig}}",
+        "sessions": "{count, plural, one {# geplante Sitzung} other {# geplante Sitzungen}}",
+        "start": "Weiterlernen",
+        "doneEyebrow": "Dieser Kurs",
+        "done": "Fertig",
+        "doneText": "Hier ist nichts fällig und keine Sitzung geplant.",
+        "nextStep": "Karten öffnen"
+      },
+      "exam": {
+        "eyebrow": "Nächste Prüfung",
+        "none": "Noch kein Prüfungstermin. Lege unten ein Prüfungsziel an."
+      },
+      "materials": {
+        "eyebrow": "Materialien",
+        "none": "Noch keine Materialien",
+        "failed": "{count, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}",
+        "processing": "{count, plural, one {# in Verarbeitung} other {# in Verarbeitung}}",
+        "ready": "Alle bereit"
+      },
+      "cards": {
+        "eyebrow": "Fällige Karten",
+        "none": "Noch keine Karten",
+        "of": "von {total} Karten"
+      },
+      "quizzes": {
+        "eyebrow": "Bestes Quiz",
+        "none": "Noch keine Quizze",
+        "best": "{count, plural, one {# Quiz} other {# Quizze}}",
+        "noAttempt": "{count, plural, one {# Quiz, noch nicht gemacht} other {# Quizze, noch nicht gemacht}}"
+      },
+      "assignments": {
+        "eyebrow": "Offene Abgaben",
+        "none": "Nichts offen",
+        "noDate": "Ohne Fälligkeitsdatum",
+        "next": "Als Nächstes: {title}, {date}"
+      },
+      "plan": {
+        "eyebrow": "Planfortschritt",
+        "empty": "Noch keine Planaufgaben. Richte den Plan ein, dann siehst du hier den Fortschritt.",
+        "progressLabel": "Planfortschritt {percent} Prozent",
+        "tasks": "{done} von {total} Aufgaben erledigt",
+        "next": "Nächste Sitzung: {date}, {time}, {minutes} Min."
+      },
+      "about": {
+        "title": "Über diesen Kurs"
+      }
+    },
+    "backToCourses": "Zurück zu den Kursen",
+    "actionsFor": "Aktionen für {name}"
   },
   "calendar": {
     "title": "Kalender",
@@ -755,7 +812,9 @@
       "prepared": "{percent} % vorbereitet",
       "start": "Jetzt lernen",
       "viewPlan": "Plan ansehen"
-    }
+    },
+    "columnCourse": "Kurs",
+    "reorder": "Verschieben"
   },
   "stats": {
     "title": "Lernaktivität",
@@ -775,7 +834,17 @@
     "streakLabel": "Streak",
     "weekTimeLabel": "Diese Woche",
     "none": "—",
-    "weeklyGoalLabel": "Wochenziel"
+    "weeklyGoalLabel": "Wochenziel",
+    "minutes": "Min.",
+    "barsLabel": "Lernzeit diese Woche: {days}",
+    "goalText": "{done} von {goal} Wochenziel",
+    "cardsReviewed": "Wiederholte Karten (7 T.)",
+    "noTopModule": "Keine Lernsitzungen in den letzten 30 Tagen.",
+    "heatmapSummary": "Letzte {weeks} Wochen: {activities} Aktivitäten an {days} Tagen. Aktivster Tag: {best} mit {bestCount}.",
+    "heatmapEmpty": "In den letzten {weeks} Wochen noch keine Aktivität.",
+    "less": "Weniger",
+    "more": "Mehr",
+    "minutesLabel": "Minuten"
   },
   "pomodoro": {
     "title": "Pomodoro-Timer",
@@ -1250,12 +1319,12 @@
   "onboarding": {
     "title": "Erste Schritte",
     "heroTitle": "Willkommen, {name}!",
-    "intro": "Richte in drei kurzen Schritten dein Studium ein.",
+    "intro": "Richte in drei kurzen Schritten dein Studium ein. Dein Plan baut darauf auf.",
     "step_program": "Studiengang anlegen",
     "step_program_desc": "Name, Abschluss, Hochschule und Ziel-ECTS.",
     "step_semester": "Erstes Semester hinzufügen",
     "step_semester_desc": "Zeitraum, in dem du Module belegst.",
-    "step_module": "Erstes Modul anlegen",
+    "step_module": "Ersten Kurs anlegen",
     "step_module_desc": "Fach mit Prüfung, Materialien und Lernkarten.",
     "start": "Starten",
     "cta": "Jetzt einrichten",
@@ -1264,7 +1333,15 @@
     "aiCta": "KI einrichten",
     "planTitle": "Lernplan einrichten",
     "planDesc": "Lege deine Verfügbarkeit fest und berechne deinen persönlichen Lernplan.",
-    "planCta": "Zum Lernplan"
+    "planCta": "Zum Lernplan",
+    "eyebrow": "Willkommen, {name}",
+    "stepsLeft": "{count, plural, one {Schritt noch} other {Schritte noch}}",
+    "start_program": "Studiengang anlegen",
+    "start_semester": "Erstes Semester hinzufügen",
+    "start_module": "Ersten Kurs anlegen",
+    "done": "Erledigt",
+    "next": "Als Nächstes",
+    "later": "Später"
   },
   "context": {
     "program": "Studiengang",
@@ -1605,7 +1682,8 @@
       "slides": "Folien gestalten",
       "rehearse": "Vortrag proben",
       "timing": "Zeit einhalten"
-    }
+    },
+    "warningTitle": "Hinweis."
   },
   "home": {
     "title": "Willkommen bei StudyHelper",
@@ -1677,7 +1755,7 @@
   "courses": {
     "title": "Kurse",
     "ects": "{ects} ECTS",
-    "nextExam": "Nächste Prüfung {date}",
+    "nextExam": "Nächste Prüfung {date} · {days, plural, =0 {heute} =1 {morgen} other {in # Tagen}}",
     "noExam": "Noch kein Prüfungstermin",
     "noModules": "In diesem Semester gibt es noch keine Kurse.",
     "older": "{count, plural, one {Älteres Semester (#)} other {Ältere Semester (#)}}",
@@ -1685,7 +1763,9 @@
     "noProgramTitle": "Noch kein Studiengang",
     "noProgramText": "Lege deinen Studiengang an, um hier deine Kurse zu sehen.",
     "noSemestersTitle": "Noch keine Semester",
-    "noSemestersText": "Lege ein Semester an und füge dann deine Kurse hinzu."
+    "noSemestersText": "Lege ein Semester an und füge dann deine Kurse hinzu.",
+    "dueCards": "{count, plural, one {# Karte fällig} other {# Karten fällig}}",
+    "readiness": "Bereitschaft"
   },
   "planHub": {
     "title": "Plan",
@@ -1701,7 +1781,14 @@
     "title": "Einblicke",
     "emptyTitle": "Noch nichts zu zeigen",
     "emptyText": "Sobald du einen Studiengang angelegt und etwas gelernt hast, erscheinen hier deine Statistiken und Noten.",
-    "toCourses": "Zu den Kursen"
+    "toCourses": "Zu den Kursen",
+    "courses": {
+      "title": "Bereitschaft je Kurs",
+      "empty": "Aktive Kurse erscheinen hier mit ihrer Bereitschaft.",
+      "examIn": "{count, plural, =0 {Prüfung heute} =1 {Prüfung morgen} other {Prüfung in # Tagen}}",
+      "due": "{count, plural, one {# Karte fällig} other {# Karten fällig}}",
+      "readiness": "Bereitschaft"
+    }
   },
   "luf": {
     "badge": "Interaktive Einheit",
@@ -1907,6 +1994,87 @@
       "series": "{label}: kleinster Wert {min} bei {minAt}, größter Wert {max} bei {maxAt}.",
       "noData": "{label}: keine Werte vorhanden.",
       "current": "Aktueller Wert bei {xvar} = {x}: {y}."
+    }
+  },
+  "today": {
+    "title": "Heute",
+    "hero": {
+      "eyebrow": "Heutige Warteschlange",
+      "minutes": "Min.",
+      "cards": "{count, plural, one {# Karte fällig} other {# Karten fällig}}",
+      "sessions": "{count, plural, one {# geplante Sitzung} other {# geplante Sitzungen}}",
+      "start": "Sitzung starten",
+      "doneEyebrow": "Heute",
+      "done": "Fertig",
+      "doneText": "Nichts fällig und keine Sitzung geplant. Schönen Tag noch.",
+      "nextStep": "Wie geht es weiter?"
+    },
+    "exam": {
+      "eyebrow": "Nächste Prüfung",
+      "none": "Noch kein Prüfungstermin. Trag einen ein, dann plant dein Plan darauf hin.",
+      "addDate": "Prüfungstermin eintragen",
+      "daysLeft": "{count, plural, =0 {Heute} =1 {Morgen} other {# Tage}}",
+      "written": "Prüfung",
+      "oral": "Mündliche Prüfung",
+      "readiness": "Bereitschaft",
+      "readinessLabel": "Bereitschaft {percent} Prozent",
+      "readinessNone": "Bereitschaft noch unbekannt",
+      "status": {
+        "on_track": "Auf Kurs",
+        "at_risk": "Knapp",
+        "unreachable": "Zu wenig Zeit",
+        "noPlan": "Noch kein Plan",
+        "noData": "Noch zu wenig Daten"
+      },
+      "state": {
+        "solid": "sicher",
+        "shaky": "wackelig",
+        "weak": "schwach",
+        "new": "neu"
+      }
+    },
+    "agenda": {
+      "title": "Plan für heute",
+      "openPlan": "Plan öffnen",
+      "label": "Plan für heute",
+      "emptyTitle": "Heute ist nichts geplant",
+      "emptyText": "Sitzungen, Abgaben und Termine von heute erscheinen hier.",
+      "session": "{course} lernen",
+      "minutes": "{count} Min.",
+      "moreTasks": "{title} und {count} weitere",
+      "overdue": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}",
+      "dueToday": "Heute fällig",
+      "dueIn": "{count, plural, one {In # Tag fällig} other {In # Tagen fällig}}",
+      "open": "Öffnen",
+      "allDay": "Ganztägig",
+      "eventType": {
+        "exam": "Prüfung",
+        "deadline": "Frist",
+        "lecture": "Vorlesung",
+        "other": "Termin"
+      },
+      "submitted": "Als abgegeben markiert",
+      "undo": "Rückgängig"
+    },
+    "banner": {
+      "missedTitle": "Dein Plan kann neu verteilt werden.",
+      "missedText": "{count, plural, one {# Sitzung von einem früheren Tag ist noch offen.} other {# Sitzungen von früheren Tagen sind noch offen.}} Beim Neuverteilen rücken sie nach vorn.",
+      "staleTitle": "Dein Plan ist nicht mehr aktuell.",
+      "staleText": "In deinen Kursen hat sich etwas geändert. Verteile neu, um ihn zu aktualisieren.",
+      "action": "Plan neu verteilen",
+      "working": "Verteile neu"
+    },
+    "due": {
+      "eyebrow": "Fällige Karten",
+      "some": "Bereit zum Wiederholen",
+      "none": "Nichts fällig"
+    },
+    "week": {
+      "eyebrow": "Diese Woche",
+      "streak": "{count, plural, one {# Tag in Folge} other {# Tage in Folge}}",
+      "barsLabel": "Lernzeit diese Woche: {days}",
+      "goalLabel": "Wochenziel: {done} von {goal}",
+      "goal": "{done} von {goal} Wochenziel"
     }
   }
 }

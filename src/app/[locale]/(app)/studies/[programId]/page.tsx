@@ -1,8 +1,8 @@
 import { redirect } from "@/i18n/navigation"
 
 /**
- * The old program overview page was folded into the dashboard's
- * Semesterübersicht — redirect old links there.
+ * The old program overview page was folded into Insights'
+ * grades and semesters section — redirect old links there.
  */
 export default async function ProgramPage({
   params,
@@ -10,5 +10,5 @@ export default async function ProgramPage({
   params: Promise<{ programId: string; locale: string }>
 }) {
   const { locale } = await params
-  redirect({ href: "/", locale })
+  redirect({ href: "/insights", locale })
 }

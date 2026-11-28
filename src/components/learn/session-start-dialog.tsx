@@ -32,11 +32,14 @@ export function SessionStartDialog({
   moduleId,
   decks,
   quizzes,
+  variant = "default",
 }: {
   basePath: string
   moduleId: string
   decks: { id: string; name: string }[]
   quizzes: { id: string; title: string }[]
+  /** "outline" where another button on the screen is the primary one. */
+  variant?: "default" | "outline"
 }) {
   const t = useTranslations("learnSession")
   const router = useRouter()
@@ -52,9 +55,7 @@ export function SessionStartDialog({
 
   function start() {
     if (withPomodoro) {
-      window.dispatchEvent(
-        new CustomEvent(POMODORO_START_EVENT, { detail: { moduleId } })
-      )
+      window.dispatchEvent(new CustomEvent(POMODORO_START_EVENT, { detail: { moduleId } }))
     }
     setOpen(false)
     if (source === "cards" && deckId) {
@@ -68,7 +69,7 @@ export function SessionStartDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button variant={variant} />}>
         <Play className="size-4" />
         {t("start")}
       </DialogTrigger>
@@ -105,9 +106,7 @@ export function SessionStartDialog({
                 <Label>{t("deck")}</Label>
                 <Select value={deckId} onValueChange={(v) => setDeckId(v ?? "")}>
                   <SelectTrigger className="w-full">
-                    <SelectValue>
-                      {decks.find((d) => d.id === deckId)?.name ?? ""}
-                    </SelectValue>
+                    <SelectValue>{decks.find((d) => d.id === deckId)?.name ?? ""}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {decks.map((d) => (
@@ -121,10 +120,7 @@ export function SessionStartDialog({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>{t("mode")}</Label>
-                  <Select
-                    value={mode}
-                    onValueChange={(v) => setMode((v as typeof mode) ?? "due")}
-                  >
+                  <Select value={mode} onValueChange={(v) => setMode((v as typeof mode) ?? "due")}>
                     <SelectTrigger className="w-full">
                       <SelectValue>{t(`modes.${mode}`)}</SelectValue>
                     </SelectTrigger>
@@ -155,9 +151,7 @@ export function SessionStartDialog({
               <Label>{t("quiz")}</Label>
               <Select value={quizId} onValueChange={(v) => setQuizId(v ?? "")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue>
-                    {quizzes.find((q) => q.id === quizId)?.title ?? ""}
-                  </SelectValue>
+                  <SelectValue>{quizzes.find((q) => q.id === quizId)?.title ?? ""}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {quizzes.map((q) => (

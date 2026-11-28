@@ -1,20 +1,30 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, Check, GraduationCap, Sparkles } from "lucide-react"
+import { Check } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
+import {
+  BentoGrid,
+  GridItem,
+  List,
+  Tile,
+  TileEyebrow,
+  TileMeta,
+  TileTitle,
+  TileValue,
+} from "@/components/bento"
 import { ProgramDialog } from "@/components/studies/program-dialog"
 import { SemesterDialog } from "@/components/studies/semester-dialog"
 import { ModuleDialog } from "@/components/studies/module-dialog"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 /**
- * Full onboarding flow shown on the dashboard until the user has a first
- * module. Each step opens the matching dialog; finishing a step (which calls
- * router.refresh in the dialog) advances the flow via fresh server props.
+ * First-run flow shown on Today until the student has a first course: a hero tile with the
+ * number of steps left and the one button that starts the next step, and the three steps as a
+ * list. Each step opens the matching dialog; finishing one refreshes the page and the flow
+ * moves on through fresh server props.
  */
 export function OnboardingWizard({
   name,
@@ -43,97 +53,85 @@ export function OnboardingWizard({
     { key: "semester" as const, done: hasSemester, enabled: hasProgram },
     { key: "module" as const, done: hasModule, enabled: hasSemester },
   ]
-  const current = steps.find((s) => !s.done && s.enabled) ?? steps[steps.length - 1]
-  const allDone = steps.every((s) => s.done)
+  const current = steps.find((s) => !s.done && s.enabled)
+  const left = steps.filter((s) => !s.done).length
+  const allDone = left === 0
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2.5">
-            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-              <GraduationCap className="size-5" />
-            </span>
-            <div>
-              <CardTitle className="text-base">{t("heroTitle", { name })}</CardTitle>
-              <p className="text-muted-foreground text-sm">{t("intro")}</p>
-            </div>
+    <BentoGrid className="bp-grid--dense">
+      <Tile tone="inverse" span={4} className="justify-between gap-3">
+        <TileEyebrow>{t("eyebrow", { name })}</TileEyebrow>
+        <div className="flex items-baseline gap-2">
+          <TileValue xl>{left}</TileValue>
+          <span className="bp-tile__title">{t("stepsLeft", { count: left })}</span>
+        </div>
+        <TileMeta>{t("intro")}</TileMeta>
+        {current && (
+          <div>
+            <Button variant="accent" onClick={() => setOpenStep(current.key)}>
+              {t(`start_${current.key}`)}
+            </Button>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-1">
+        )}
+        {allDone && semesterId && (
+          <div>
+            <Link
+              href={`/plan/${semesterId}`}
+              className={cn(buttonVariants({ variant: "accent" }), "no-underline")}
+            >
+              {t("planCta")}
+            </Link>
+          </div>
+        )}
+      </Tile>
+
+      <GridItem span={2}>
+        <h2 className="bp-tile__eyebrow m-0 mb-2 px-1">{t("title")}</h2>
+        <List role="list" aria-label={t("title")}>
           {steps.map((step, i) => {
-            const isCurrent = step.key === current?.key && !step.done
+            const isCurrent = step.key === current?.key
             return (
-              <div
-                key={step.key}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5",
-                  isCurrent && "bg-accent/50"
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                    step.done
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {step.done ? <Check className="size-3.5" /> : i + 1}
+              <div role="listitem" key={step.key} className="bp-row">
+                <span className="bp-option min-w-0 flex-1 gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold",
+                      step.done ? "bg-inverse text-on-inverse" : "bg-surface-2 text-ink"
+                    )}
+                  >
+                    {step.done ? <Check className="size-4" /> : i + 1}
+                  </span>
+                  <span className="bp-row__text">
+                    <span className="bp-row__title">{t(`step_${step.key}`)}</span>
+                    <span className="bp-row__sub">{t(`step_${step.key}_desc`)}</span>
+                  </span>
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className={cn("text-sm font-medium", step.done && "text-muted-foreground")}>
-                    {t(`step_${step.key}`)}
-                  </p>
-                  <p className="text-muted-foreground text-xs">{t(`step_${step.key}_desc`)}</p>
-                </div>
-                {isCurrent && step.enabled && (
-                  <Button size="sm" onClick={() => setOpenStep(step.key)}>
-                    {t("start")}
-                    <ArrowRight className="size-3.5" />
-                  </Button>
-                )}
+                <span className="bp-row__trail text-muted-foreground">
+                  {step.done ? t("done") : isCurrent ? t("next") : t("later")}
+                </span>
               </div>
             )
           })}
-        </CardContent>
-      </Card>
-
-      {allDone && semesterId && (
-        <Card>
-          <CardContent className="flex items-center gap-3 py-4">
-            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-              <ArrowRight className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{t("planTitle")}</p>
-              <p className="text-muted-foreground text-xs">{t("planDesc")}</p>
-            </div>
-            <Button size="sm" nativeButton={false} render={<Link href={`/plan/${semesterId}`} />}>
-              {t("planCta")}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+        </List>
+      </GridItem>
 
       {isAdmin && !aiConfigured && (
-        <Card>
-          <CardContent className="flex items-center gap-3 py-4">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500">
-              <Sparkles className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{t("aiTitle")}</p>
-              <p className="text-muted-foreground text-xs">{t("aiDesc")}</p>
-            </div>
-            <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/admin/ai" />}>
+        <Tile tone="sky" span={2} className="gap-2">
+          <TileTitle as="h2">{t("aiTitle")}</TileTitle>
+          <TileMeta>{t("aiDesc")}</TileMeta>
+          <div>
+            <Link
+              href="/admin/ai"
+              className={cn(buttonVariants({ variant: "onTile", size: "sm" }), "no-underline")}
+            >
               {t("aiCta")}
-            </Button>
-          </CardContent>
-        </Card>
+            </Link>
+          </div>
+        </Tile>
       )}
 
-      {/* Controlled dialogs driven by the wizard steps */}
+      {/* Controlled dialogs driven by the steps */}
       <ProgramDialog
         hideTrigger
         open={openStep === "program"}
@@ -153,6 +151,6 @@ export function OnboardingWizard({
           onOpenChange={(o) => setOpenStep(o ? "module" : null)}
         />
       )}
-    </div>
+    </BentoGrid>
   )
 }

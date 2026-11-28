@@ -62,6 +62,7 @@ export function GradeScaleEditor({
           <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
             <Input
               type="number"
+              aria-label={`${t("minPercent")} ${i + 1}`}
               min={0}
               max={100}
               value={row.minPercent}
@@ -69,14 +70,20 @@ export function GradeScaleEditor({
             />
             <Input
               type="number"
+              aria-label={`${t("grade")} ${i + 1}`}
               min={1}
               max={6}
               step="0.1"
               value={row.grade}
               onChange={(e) => update(i, "grade", Number(e.target.value))}
             />
-            <Button variant="ghost" size="icon-sm" onClick={() => removeRow(i)}>
-              <Trash2 className="size-3.5" />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => removeRow(i)}
+              aria-label={`${tCommon("delete")}: ${row.minPercent} %`}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
             </Button>
           </div>
         ))}

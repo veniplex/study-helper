@@ -1,12 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Target } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { updateGradeGoal } from "@/app/[locale]/(app)/studies/actions"
 import { requiredGradeForGoal } from "@/lib/grades"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { TextField, Tile } from "@/components/bento"
 
 /**
  * "What do I need?" simulator: given the current ECTS-weighted average and the
@@ -56,36 +54,33 @@ export function GradeGoal({
 
   if (remainingEcts <= 0) return null
 
+  const message = !valid
+    ? null
+    : result?.kind === "needed"
+      ? t("needed", {
+          grade: result.grade.toLocaleString(locale, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }),
+          ects: remainingEcts,
+        })
+      : result?.kind === "safe"
+        ? t("safe")
+        : result?.kind === "unreachable"
+          ? t("unreachable")
+          : null
+
   return (
-    <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-      <Target className="size-3 shrink-0" />
-      <Label htmlFor="grade-goal" className="font-normal">
-        {t("label")}
-      </Label>
-      <Input
-        id="grade-goal"
+    <Tile className="gap-2">
+      <TextField
+        label={t("label")}
         value={target}
         onChange={(e) => onTargetChange(e.target.value)}
         inputMode="decimal"
-        className="h-6 w-14 px-1.5 text-xs tabular-nums"
+        fieldClassName="max-w-48"
+        error={valid ? undefined : t("invalid")}
+        hint={message ?? undefined}
       />
-      <span>
-        {!valid
-          ? t("invalid")
-          : result?.kind === "needed"
-            ? t("needed", {
-                grade: result.grade.toLocaleString(locale, {
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 1,
-                }),
-                ects: remainingEcts,
-              })
-            : result?.kind === "safe"
-              ? t("safe")
-              : result?.kind === "unreachable"
-                ? t("unreachable")
-                : null}
-      </span>
-    </div>
+    </Tile>
   )
 }

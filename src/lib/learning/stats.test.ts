@@ -6,6 +6,7 @@ import {
   mergeDayCounts,
   minutesLast7Days,
   toDayKey,
+  weekMinutesByDay,
 } from "./stats"
 
 describe("computeStreak", () => {
@@ -14,9 +15,7 @@ describe("computeStreak", () => {
   })
 
   it("counts consecutive days ending today", () => {
-    expect(
-      computeStreak(["2026-07-08", "2026-07-09", "2026-07-10"], "2026-07-10")
-    ).toBe(3)
+    expect(computeStreak(["2026-07-08", "2026-07-09", "2026-07-10"], "2026-07-10")).toBe(3)
   })
 
   it("keeps the streak alive when today has no activity yet", () => {
@@ -29,9 +28,7 @@ describe("computeStreak", () => {
   })
 
   it("crosses month boundaries", () => {
-    expect(
-      computeStreak(["2026-06-29", "2026-06-30", "2026-07-01"], "2026-07-01")
-    ).toBe(3)
+    expect(computeStreak(["2026-06-29", "2026-06-30", "2026-07-01"], "2026-07-01")).toBe(3)
   })
 })
 
@@ -86,5 +83,33 @@ describe("minutesLast7Days", () => {
 describe("toDayKey", () => {
   it("formats local dates", () => {
     expect(toDayKey(new Date(2026, 0, 5))).toBe("2026-01-05")
+  })
+})
+
+describe("weekMinutesByDay", () => {
+  const at = (iso: string, durationMinutes: number) => ({
+    startedAt: new Date(iso),
+    durationMinutes,
+  })
+  const utc = (d: Date) => d.toISOString().slice(0, 10)
+
+  it("buckets minutes per weekday, Monday first, ignoring other weeks", () => {
+    // 2026-11-26 is a Thursday; its week runs Mon 23 to Sun 29 Nov.
+    const sessions = [
+      at("2026-11-23T08:00:00Z", 30),
+      at("2026-11-23T20:00:00Z", 15),
+      at("2026-11-26T09:00:00Z", 60),
+      at("2026-11-22T09:00:00Z", 99), // previous Sunday
+      at("2026-11-27T09:00:00Z", 99), // after today
+    ]
+    expect(weekMinutesByDay(sessions, "2026-11-26", utc)).toEqual([45, 0, 0, 60, 0, 0, 0])
+  })
+
+  it("uses the supplied day key function (user zone)", () => {
+    const berlin = (d: Date) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(d)
+    // 23:30 UTC on Sunday is already Monday in Berlin.
+    const sessions = [at("2026-11-22T23:30:00Z", 20)]
+    expect(weekMinutesByDay(sessions, "2026-11-23", berlin)).toEqual([20, 0, 0, 0, 0, 0, 0])
   })
 })

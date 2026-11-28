@@ -65,11 +65,14 @@ export function mergeDayCounts(...sources: ReadonlyMap<string, number>[]): Map<s
   return merged
 }
 
-/** Count occurrences per local day. */
-export function countByDay(dates: Iterable<Date>): Map<string, number> {
+/** Count occurrences per day (server-local days unless `keyOf` maps a Date to a day key). */
+export function countByDay(
+  dates: Iterable<Date>,
+  keyOf: (d: Date) => string = toDayKey
+): Map<string, number> {
   const counts = new Map<string, number>()
   for (const d of dates) {
-    const key = toDayKey(d)
+    const key = keyOf(d)
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   return counts
@@ -78,13 +81,38 @@ export function countByDay(dates: Iterable<Date>): Map<string, number> {
 /** Sum of minutes for sessions started within the last 7 days (inclusive today). */
 export function minutesLast7Days(
   sessions: readonly { startedAt: Date; durationMinutes: number }[],
-  today: string
+  today: string,
+  keyOf: (d: Date) => string = toDayKey
 ): number {
   const from = addDays(today, -6)
   return sessions
     .filter((s) => {
-      const day = toDayKey(s.startedAt)
+      const day = keyOf(s.startedAt)
       return day >= from && day <= today
     })
     .reduce((sum, s) => sum + s.durationMinutes, 0)
+}
+
+/**
+ * Study minutes per weekday of the week that contains `today`, Monday first (7 values,
+ * days after today are 0). Pure: `keyOf` maps a timestamp to its day key in the user's zone.
+ */
+export function weekMinutesByDay(
+  sessions: readonly { startedAt: Date; durationMinutes: number }[],
+  today: string,
+  keyOf: (d: Date) => string = toDayKey
+): number[] {
+  const [y = NaN, m = NaN, d = NaN] = today.split("-").map(Number)
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
+  const monday = addDays(today, -weekday)
+  const out = Array.from({ length: 7 }, () => 0)
+  for (const s of sessions) {
+    const day = keyOf(s.startedAt)
+    if (day < monday || day > today) continue
+    const index = Math.round(
+      (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${monday}T00:00:00Z`)) / 86_400_000
+    )
+    if (index >= 0 && index < 7) out[index] = (out[index] ?? 0) + s.durationMinutes
+  }
+  return out
 }

@@ -17,9 +17,11 @@ import {
   countByDay,
   mergeDayCounts,
   minutesLast7Days,
-  toDayKey,
+  weekMinutesByDay,
   type HeatmapCell,
 } from "./stats"
+import { dayKeyInZone } from "@/lib/today"
+import { getUserTimeZone } from "@/lib/today-server"
 
 export type TopModule = {
   id: string
@@ -32,6 +34,10 @@ export type TopModule = {
 export type DashboardStats = {
   streak: number
   weekMinutes: number
+  /** Study minutes per weekday of the current week, Monday first. */
+  weekByDay: number[]
+  /** Flashcard reviews in the last 7 days. */
+  weekReviews: number
   heatmap: HeatmapCell[]
   dueToday: number
   avgQuizScore30d: number | null
@@ -45,6 +51,9 @@ export type DashboardStats = {
 const HEATMAP_WEEKS = 26
 
 export async function getDashboardStats(userId: string): Promise<DashboardStats> {
+  // Days are the user's own (user_prefs.time_zone), not the server's.
+  const timeZone = await getUserTimeZone(userId)
+  const keyOf = (d: Date) => dayKeyInZone(d, timeZone)
   const now = new Date()
   const since = new Date()
   since.setDate(since.getDate() - HEATMAP_WEEKS * 7)
@@ -90,11 +99,20 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
   ])
 
   const counts = mergeDayCounts(
-    countByDay(reviews.map((r) => r.reviewedAt)),
-    countByDay(attempts.map((a) => a.startedAt)),
-    countByDay(sessions.map((s) => s.startedAt))
+    countByDay(
+      reviews.map((r) => r.reviewedAt),
+      keyOf
+    ),
+    countByDay(
+      attempts.map((a) => a.startedAt),
+      keyOf
+    ),
+    countByDay(
+      sessions.map((s) => s.startedAt),
+      keyOf
+    )
   )
-  const today = toDayKey(new Date())
+  const today = keyOf(now)
   const dueToday = dueTodayRows[0]?.value ?? 0
 
   // Average quiz score (last 30 days).
@@ -128,7 +146,9 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
 
   return {
     streak: computeStreak(counts.keys(), today),
-    weekMinutes: minutesLast7Days(sessions, today),
+    weekMinutes: minutesLast7Days(sessions, today, keyOf),
+    weekByDay: weekMinutesByDay(sessions, today, keyOf),
+    weekReviews: reviews.filter((r) => r.reviewedAt >= since7).length,
     heatmap: buildHeatmap(counts, today, HEATMAP_WEEKS),
     dueToday,
     avgQuizScore30d,
@@ -180,9 +200,7 @@ export async function getPreparednessByModule(
     const quizFactor = scores.length
       ? scores.reduce((a, b) => a + b, 0) / scores.length / 100
       : null
-    const cardFactor = cards.length
-      ? cards.filter((c) => c.state >= 2).length / cards.length
-      : null
+    const cardFactor = cards.length ? cards.filter((c) => c.state >= 2).length / cards.length : null
 
     if (quizFactor == null && cardFactor == null) continue
     const parts: [number, number][] = []

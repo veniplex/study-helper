@@ -7,14 +7,17 @@ import { degreeProgram } from "@/db/schema"
 import { requireSession } from "@/lib/auth/session"
 import { earnedEcts, formatGrade, programAverage } from "@/lib/grades"
 import { Link } from "@/i18n/navigation"
+import { BentoGrid, StatTile, Tile, TileMeta, TileTitle } from "@/components/bento"
+import { PageHeader } from "@/components/layout/page-header"
 import { ProgramDialog } from "@/components/studies/program-dialog"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyState } from "@/components/ui/empty-state"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav")
   return { title: t("studies") }
 }
 
+/** All degree programs, each as a tile with ECTS, average and course count. */
 export default async function StudiesPage() {
   const session = await requireSession()
   const t = await getTranslations("studies")
@@ -30,58 +33,55 @@ export default async function StudiesPage() {
   })
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="font-heading text-xl font-semibold tracking-tight">{t("title")}</h1>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t("title")} backHref="/courses" backLabel={t("backToCourses")} />
+      <div className="flex justify-end">
         <ProgramDialog />
       </div>
 
       {programs.length === 0 ? (
-        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
-          <div className="bg-muted flex size-12 items-center justify-center rounded-full">
-            <GraduationCap className="text-muted-foreground size-6" />
-          </div>
-          <p className="text-muted-foreground text-sm">{t("empty")}</p>
-        </div>
+        <EmptyState icon={GraduationCap} title={t("empty")} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <BentoGrid>
           {programs.map((program) => {
             const modules = program.semesters.flatMap((s) => s.modules)
             const ects = earnedEcts(modules)
             const avg = programAverage(modules)
             return (
-              <Link key={program.id} href={`/studies/${program.id}/settings`} className="group">
-                <Card className="transition-shadow group-hover:shadow-md">
-                  <CardHeader>
-                    <CardTitle>{program.name}</CardTitle>
-                    <CardDescription>
-                      {[program.degreeType, program.institution].filter(Boolean).join(" · ")}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <dl className="grid grid-cols-3 gap-2 text-sm">
-                      <div>
-                        <dt className="text-muted-foreground">{t("stats.ects")}</dt>
-                        <dd className="font-medium">
-                          {ects}
-                          {program.targetEcts ? ` / ${program.targetEcts}` : ""}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">{t("stats.average")}</dt>
-                        <dd className="font-medium">{formatGrade(avg, program.gradingSystem)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">{t("stats.modules")}</dt>
-                        <dd className="font-medium">{modules.length}</dd>
-                      </div>
-                    </dl>
-                  </CardContent>
-                </Card>
-              </Link>
+              <Tile
+                key={program.id}
+                as={Link}
+                href={`/studies/${program.id}/settings`}
+                span={2}
+                className="gap-3 no-underline"
+              >
+                <div>
+                  <TileTitle as="h2">{program.name}</TileTitle>
+                  <TileMeta>
+                    {[program.degreeType, program.institution].filter(Boolean).join(" · ")}
+                  </TileMeta>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <StatTile
+                    value={`${ects}${program.targetEcts ? ` / ${program.targetEcts}` : ""}`}
+                    label={t("stats.ects")}
+                    className="bg-surface-2!"
+                  />
+                  <StatTile
+                    value={formatGrade(avg, program.gradingSystem)}
+                    label={t("stats.average")}
+                    className="bg-surface-2!"
+                  />
+                  <StatTile
+                    value={modules.length}
+                    label={t("stats.modules")}
+                    className="bg-surface-2!"
+                  />
+                </div>
+              </Tile>
             )
           })}
-        </div>
+        </BentoGrid>
       )}
     </div>
   )

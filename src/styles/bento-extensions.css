@@ -72,6 +72,32 @@
   }
 }
 
+/*
+ * Layout helpers for screens that mix wide and narrow tiles.
+ * .bp-grid--dense lets later small tiles fill a gap an earlier wide tile left.
+ * .bp-row-2-wide spans two rows only at the 6-column width.
+ * .bp-tablet-full spans the full 4-column width at tablet width (768 to 1199px).
+ * .bp-half-phone makes a 2-column tile one column wide on phones, so small tiles pair up.
+ */
+.bp-grid--dense {
+  grid-auto-flow: dense;
+}
+@media (min-width: 1200px) {
+  .bp-row-2-wide {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 767.98px) {
+  .bp-half-phone {
+    grid-column: span 1;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .bp-tablet-full {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Table: a neutral tile like List, scrolls sideways instead of overflowing. */
 .bp-tablewrap {
   box-sizing: border-box;

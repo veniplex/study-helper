@@ -1,14 +1,16 @@
-import { Settings } from "lucide-react"
 import { getFormatter, getTranslations } from "next-intl/server"
+import { Settings } from "lucide-react"
 import type { FinalGrade } from "@/lib/grades"
 import { formatGrade, programAverageFromFinals } from "@/lib/grades"
 import type { GradingSystem } from "@/db/schema/studies"
 import type { SemesterModule } from "@/lib/studies/context"
-import { GradeGoal } from "@/components/learn/grade-goal"
-import { SemesterDialog } from "@/components/studies/semester-dialog"
-import { SemesterModulesBoard, type BoardSemester } from "@/components/learn/semester-modules-board"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link } from "@/i18n/navigation"
+import { StatTile } from "@/components/bento"
+import { GradeGoal } from "@/components/learn/grade-goal"
+import { SemesterModulesBoard, type BoardSemester } from "@/components/learn/semester-modules-board"
+import { SemesterDialog } from "@/components/studies/semester-dialog"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 type SemesterRow = {
   id: string
@@ -18,6 +20,10 @@ type SemesterRow = {
   modules: SemesterModule[]
 }
 
+/**
+ * Grades and semesters: ECTS, average, course and semester counts as stat tiles, the target
+ * grade simulator, and the board of courses per semester with grade and readiness.
+ */
 export async function SemesterOverviewCard({
   programId,
   gradingSystem,
@@ -39,6 +45,7 @@ export async function SemesterOverviewCard({
 }) {
   const t = await getTranslations("dashboard")
   const tStudies = await getTranslations("studies")
+  const tToday = await getTranslations("today.exam.state")
   const format = await getFormatter()
 
   const allModules = semesters.flatMap((s) => s.modules)
@@ -57,7 +64,10 @@ export async function SemesterOverviewCard({
       label: tStudies("stats.ects"),
       value: `${earnedEcts}${targetEcts ? ` / ${targetEcts}` : ""}`,
     },
-    { label: tStudies("stats.average"), value: average != null ? formatGrade(average, gradingSystem) : "–" },
+    {
+      label: tStudies("stats.average"),
+      value: average != null ? formatGrade(average, gradingSystem) : "–",
+    },
     { label: tStudies("stats.modules"), value: String(allModules.length) },
     { label: tStudies("stats.semesters"), value: String(semesters.length) },
   ]
@@ -65,8 +75,8 @@ export async function SemesterOverviewCard({
   const gradeLabel = new Map<string, string>()
   for (const m of allModules) {
     const final = finalGrades.get(m.id)
-    const gradeGoal = m.goals.find((g) => g.gradingRole === "grade") ?? m.goals[0]
-    const passFail = gradeGoal?.passFail ?? false
+    const grade = m.goals.find((g) => g.gradingRole === "grade") ?? m.goals[0]
+    const passFail = grade?.passFail ?? false
     const label = !final
       ? "–"
       : passFail
@@ -99,60 +109,64 @@ export async function SemesterOverviewCard({
   }))
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div className="space-y-3">
-          <CardTitle className="text-base">{t("semesterOverview")}</CardTitle>
-          <dl className="flex flex-wrap gap-x-6 gap-y-1">
-            {stats.map((s) => (
-              <div key={s.label}>
-                <dt className="text-muted-foreground text-xs">{s.label}</dt>
-                <dd className="text-lg font-semibold tabular-nums">{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div className="flex items-center gap-3">
+    <section aria-label={t("semesterOverview")} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <h2 className="bp-tile__eyebrow m-0">{t("semesterOverview")}</h2>
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/studies/${programId}/settings`}
-            className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "no-underline")}
           >
-            <Settings className="size-3.5" />
+            <Settings className="size-4" aria-hidden="true" />
             {t("programSettings")}
           </Link>
           <SemesterDialog programId={programId} />
         </div>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {gradingSystem === "german" && targetEcts != null && targetEcts > gradedEcts && (
-          <GradeGoal
-            programId={programId}
-            average={average}
-            gradedEcts={gradedEcts}
-            targetEcts={targetEcts}
-            initialGoal={gradeGoal}
-          />
-        )}
-        {semesters.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("noModules")}</p>
-        ) : (
-          <SemesterModulesBoard
-            programId={programId}
-            semesters={boardSemesters}
-            gradeLabel={gradeLabel}
-            preparedness={preparedness}
-            labels={{
-              examType: tStudies("module.examType"),
-              ects: tStudies("stats.ects"),
-              grade: t("columnGrade"),
-              prep: t("columnPreparedness"),
-              noModules: t("noModules"),
-              toPlan: t("toPlan"),
-              currentSemester: t("currentSemester"),
-            }}
-          />
-        )}
-      </CardContent>
-    </Card>
+      </div>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {stats.map((s) => (
+          <StatTile key={s.label} value={s.value} label={s.label} />
+        ))}
+      </div>
+      {gradingSystem === "german" && targetEcts != null && targetEcts > gradedEcts && (
+        <GradeGoal
+          programId={programId}
+          average={average}
+          gradedEcts={gradedEcts}
+          targetEcts={targetEcts}
+          initialGoal={gradeGoal}
+        />
+      )}
+      {semesters.length === 0 ? (
+        <p className="bp-row__sub m-0 px-1">{t("noModules")}</p>
+      ) : (
+        <SemesterModulesBoard
+          programId={programId}
+          semesters={boardSemesters}
+          gradeLabel={gradeLabel}
+          preparedness={preparedness}
+          labels={{
+            course: t("columnCourse"),
+            status: tStudies("module.status"),
+            examType: tStudies("module.examType"),
+            ects: tStudies("stats.ects"),
+            grade: t("columnGrade"),
+            prep: t("columnPreparedness"),
+            noModules: t("noModules"),
+            toPlan: t("toPlan"),
+            currentSemester: t("currentSemester"),
+            addCourse: tStudies("newModule"),
+            reorder: t("reorder"),
+            thesis: tStudies("module.thesisBadge"),
+            readiness: {
+              solid: tToday("solid"),
+              shaky: tToday("shaky"),
+              weak: tToday("weak"),
+              new: tToday("new"),
+            },
+          }}
+        />
+      )}
+    </section>
   )
 }

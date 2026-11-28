@@ -1,7 +1,6 @@
 import { useTranslations } from "next-intl"
 import type { ModuleStatus } from "@/db/schema/studies"
-import { STATUS_STYLES } from "@/lib/module-visuals"
-import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
 
 const LABEL_KEY: Record<ModuleStatus, string> = {
   planned: "statusPlanned",
@@ -10,7 +9,14 @@ const LABEL_KEY: Record<ModuleStatus, string> = {
   failed: "statusFailed",
 }
 
-/** Colored status chip for a module (planned / active / passed / failed). */
+const VARIANT = {
+  planned: "outline",
+  active: "soft",
+  passed: "mint",
+  failed: "rose",
+} as const
+
+/** Status badge for a module. The word always carries the state; mint and rose only add to it. */
 export function ModuleStatusBadge({
   status,
   className,
@@ -20,14 +26,8 @@ export function ModuleStatusBadge({
 }) {
   const t = useTranslations("studies.module")
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-        STATUS_STYLES[status],
-        className
-      )}
-    >
+    <Badge variant={VARIANT[status]} className={className}>
       {t(LABEL_KEY[status])}
-    </span>
+    </Badge>
   )
 }

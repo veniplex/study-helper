@@ -578,7 +578,8 @@
         "website": "Website",
         "other": "Other"
       },
-      "edit": "Edit"
+      "edit": "Edit",
+      "opensNewTab": "(opens in a new tab)"
     },
     "deleteConfirm": "Really delete? All contained data will be lost.",
     "managePrograms": "Manage degree programs",
@@ -608,7 +609,8 @@
       "percentField": "Result in %",
       "dateField": "Date",
       "passedField": "Passed",
-      "noteField": "Note"
+      "noteField": "Note",
+      "deleteAttempt": "Delete attempt"
     },
     "bonus": {
       "title": "Bonus progress",
@@ -617,7 +619,9 @@
       "met": "Bonus active",
       "notMet": "Bonus not reached yet",
       "rulePercent": "+{value} percent points",
-      "ruleSteps": "{value} grade steps better"
+      "ruleSteps": "{value} grade steps better",
+      "reached": "reached",
+      "open": "open"
     },
     "programSettings": {
       "title": "Program settings",
@@ -636,7 +640,60 @@
       "targetEcts": "Target ECTS",
       "gradingSystem": "Grading system",
       "thesisMaxAttempts": "Thesis attempts"
-    }
+    },
+    "overview": {
+      "hero": {
+        "eyebrow": "Up next in this course",
+        "minutes": "min",
+        "cards": "{count, plural, one {# card due} other {# cards due}}",
+        "sessions": "{count, plural, one {# planned session} other {# planned sessions}}",
+        "start": "Continue studying",
+        "doneEyebrow": "This course",
+        "done": "Done",
+        "doneText": "Nothing due here and no session planned.",
+        "nextStep": "Open cards"
+      },
+      "exam": {
+        "eyebrow": "Next exam",
+        "none": "No exam date yet. Add an exam goal below."
+      },
+      "materials": {
+        "eyebrow": "Materials",
+        "none": "No materials yet",
+        "failed": "{count, plural, one {# failed} other {# failed}}",
+        "processing": "{count, plural, one {# processing} other {# processing}}",
+        "ready": "All ready"
+      },
+      "cards": {
+        "eyebrow": "Cards due",
+        "none": "No cards yet",
+        "of": "of {total} cards"
+      },
+      "quizzes": {
+        "eyebrow": "Best quiz",
+        "none": "No quizzes yet",
+        "best": "{count, plural, one {# quiz} other {# quizzes}}",
+        "noAttempt": "{count, plural, one {# quiz, not taken} other {# quizzes, not taken}}"
+      },
+      "assignments": {
+        "eyebrow": "Assignments open",
+        "none": "Nothing open",
+        "noDate": "No due date set",
+        "next": "Next: {title}, {date}"
+      },
+      "plan": {
+        "eyebrow": "Plan progress",
+        "empty": "No plan tasks yet. Set up the plan to see progress here.",
+        "progressLabel": "Plan progress {percent} percent",
+        "tasks": "{done} of {total} tasks done",
+        "next": "Next session: {date}, {time}, {minutes} min"
+      },
+      "about": {
+        "title": "About this course"
+      }
+    },
+    "backToCourses": "Back to courses",
+    "actionsFor": "Actions for {name}"
   },
   "calendar": {
     "title": "Calendar",
@@ -755,7 +812,9 @@
       "prepared": "{percent}% prepared",
       "start": "Start learning",
       "viewPlan": "View plan"
-    }
+    },
+    "columnCourse": "Course",
+    "reorder": "Move"
   },
   "stats": {
     "title": "Learning activity",
@@ -775,7 +834,17 @@
     "streakLabel": "Streak",
     "weekTimeLabel": "This week",
     "none": "—",
-    "weeklyGoalLabel": "Weekly goal"
+    "weeklyGoalLabel": "Weekly goal",
+    "minutes": "min",
+    "barsLabel": "Study time this week: {days}",
+    "goalText": "{done} of {goal} weekly goal",
+    "cardsReviewed": "Cards reviewed (7 d)",
+    "noTopModule": "No study sessions in the last 30 days.",
+    "heatmapSummary": "Last {weeks} weeks: {activities} activities on {days} days. Busiest day: {best} with {bestCount}.",
+    "heatmapEmpty": "No activity in the last {weeks} weeks yet.",
+    "less": "Less",
+    "more": "More",
+    "minutesLabel": "minutes"
   },
   "pomodoro": {
     "title": "Pomodoro timer",
@@ -1250,12 +1319,12 @@
   "onboarding": {
     "title": "Get started",
     "heroTitle": "Welcome, {name}!",
-    "intro": "Set up your studies in three short steps.",
+    "intro": "Set up your studies in three short steps. Your plan builds on it.",
     "step_program": "Create a degree program",
     "step_program_desc": "Name, degree, institution and target ECTS.",
     "step_semester": "Add your first semester",
     "step_semester_desc": "The period in which you take modules.",
-    "step_module": "Create your first module",
+    "step_module": "Create your first course",
     "step_module_desc": "A subject with exam, materials and flashcards.",
     "start": "Start",
     "cta": "Set up now",
@@ -1264,7 +1333,15 @@
     "aiCta": "Set up AI",
     "planTitle": "Set up your study plan",
     "planDesc": "Set your availability and compute your personal study plan.",
-    "planCta": "To study plan"
+    "planCta": "To study plan",
+    "eyebrow": "Welcome, {name}",
+    "stepsLeft": "{count, plural, one {step to go} other {steps to go}}",
+    "start_program": "Create degree program",
+    "start_semester": "Add first semester",
+    "start_module": "Create first course",
+    "done": "Done",
+    "next": "Next",
+    "later": "Later"
   },
   "context": {
     "program": "Degree program",
@@ -1605,7 +1682,8 @@
       "slides": "Design slides",
       "rehearse": "Rehearse the talk",
       "timing": "Keep to time"
-    }
+    },
+    "warningTitle": "Heads up."
   },
   "home": {
     "title": "Welcome to StudyHelper",
@@ -1677,7 +1755,7 @@
   "courses": {
     "title": "Courses",
     "ects": "{ects} ECTS",
-    "nextExam": "Next exam {date}",
+    "nextExam": "Next exam {date} · {days, plural, =0 {today} =1 {tomorrow} other {in # days}}",
     "noExam": "No exam date yet",
     "noModules": "No courses in this semester yet.",
     "older": "{count, plural, one {Older semester (#)} other {Older semesters (#)}}",
@@ -1685,7 +1763,9 @@
     "noProgramTitle": "No degree program yet",
     "noProgramText": "Create your degree program to see your courses here.",
     "noSemestersTitle": "No semesters yet",
-    "noSemestersText": "Add a semester, then add your courses to it."
+    "noSemestersText": "Add a semester, then add your courses to it.",
+    "dueCards": "{count, plural, one {# card due} other {# cards due}}",
+    "readiness": "Readiness"
   },
   "planHub": {
     "title": "Plan",
@@ -1701,7 +1781,14 @@
     "title": "Insights",
     "emptyTitle": "Nothing to show yet",
     "emptyText": "Once you have a degree program and have studied a bit, your statistics and grades show up here.",
-    "toCourses": "Go to courses"
+    "toCourses": "Go to courses",
+    "courses": {
+      "title": "Readiness by course",
+      "empty": "Active courses show up here with their readiness.",
+      "examIn": "{count, plural, =0 {exam today} =1 {exam tomorrow} other {exam in # days}}",
+      "due": "{count, plural, one {# card due} other {# cards due}}",
+      "readiness": "Readiness"
+    }
   },
   "luf": {
     "badge": "Interactive unit",
@@ -1907,6 +1994,87 @@
       "series": "{label}: lowest value {min} at {minAt}, highest value {max} at {maxAt}.",
       "noData": "{label}: no values to show.",
       "current": "Current value at {xvar} = {x}: {y}."
+    }
+  },
+  "today": {
+    "title": "Today",
+    "hero": {
+      "eyebrow": "Today's queue",
+      "minutes": "min",
+      "cards": "{count, plural, one {# card due} other {# cards due}}",
+      "sessions": "{count, plural, one {# planned session} other {# planned sessions}}",
+      "start": "Start session",
+      "doneEyebrow": "Today",
+      "done": "Done",
+      "doneText": "Nothing due and no session planned. Enjoy the rest of your day.",
+      "nextStep": "See what's next"
+    },
+    "exam": {
+      "eyebrow": "Nearest exam",
+      "none": "No exam date yet. Add one and your plan works towards it.",
+      "addDate": "Add an exam date",
+      "daysLeft": "{count, plural, =0 {Today} =1 {Tomorrow} other {# days}}",
+      "written": "Exam",
+      "oral": "Oral exam",
+      "readiness": "Readiness",
+      "readinessLabel": "Readiness {percent} percent",
+      "readinessNone": "Readiness not known yet",
+      "status": {
+        "on_track": "On track",
+        "at_risk": "At risk",
+        "unreachable": "Not enough time",
+        "noPlan": "No plan yet",
+        "noData": "Not enough data yet"
+      },
+      "state": {
+        "solid": "solid",
+        "shaky": "shaky",
+        "weak": "weak",
+        "new": "new"
+      }
+    },
+    "agenda": {
+      "title": "Today's plan",
+      "openPlan": "Open plan",
+      "label": "Today's plan",
+      "emptyTitle": "Nothing planned today",
+      "emptyText": "Sessions, deadlines and events of today show up here.",
+      "session": "Study {course}",
+      "minutes": "{count} min",
+      "moreTasks": "{title} and {count} more",
+      "overdue": "{count, plural, one {Overdue by # day} other {Overdue by # days}}",
+      "dueToday": "Due today",
+      "dueIn": "{count, plural, one {Due in # day} other {Due in # days}}",
+      "open": "Open",
+      "allDay": "All day",
+      "eventType": {
+        "exam": "Exam",
+        "deadline": "Deadline",
+        "lecture": "Lecture",
+        "other": "Event"
+      },
+      "submitted": "Marked as submitted",
+      "undo": "Undo"
+    },
+    "banner": {
+      "missedTitle": "Your plan can be rebalanced.",
+      "missedText": "{count, plural, one {# session from an earlier day is still open.} other {# sessions from earlier days are still open.}} Rebalancing moves them forward.",
+      "staleTitle": "Your plan is out of date.",
+      "staleText": "Something changed in your courses. Rebalance to bring it up to date.",
+      "action": "Rebalance plan",
+      "working": "Rebalancing"
+    },
+    "due": {
+      "eyebrow": "Cards due",
+      "some": "Ready to review",
+      "none": "Nothing due"
+    },
+    "week": {
+      "eyebrow": "This week",
+      "streak": "{count, plural, one {# day streak} other {# day streak}}",
+      "barsLabel": "Study time this week: {days}",
+      "goalLabel": "Weekly goal: {done} of {goal}",
+      "goal": "{done} of {goal} weekly goal"
     }
   }
 }

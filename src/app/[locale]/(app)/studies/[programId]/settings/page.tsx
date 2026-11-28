@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
 import { getTranslations } from "next-intl/server"
 import { requireSession } from "@/lib/auth/session"
 import { ownProgram } from "@/lib/studies/access"
-import { Link } from "@/i18n/navigation"
+import { Tile, TileTitle } from "@/components/bento"
+import { PageHeader } from "@/components/layout/page-header"
 import { GradeScaleEditor } from "@/components/learn/grade-scale-editor"
 import { ProgramDialog } from "@/components/studies/program-dialog"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
+/** Program settings: the program's details and its grade scale. */
 export default async function ProgramSettingsPage({
   params,
 }: {
@@ -25,22 +25,17 @@ export default async function ProgramSettingsPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/"
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft className="size-4" />
-          {t("back")}
-        </Link>
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <PageHeader
+        title={t("title")}
+        eyebrow={program.name}
+        backHref="/insights"
+        backLabel={t("back")}
+      />
 
-      <h1 className="font-heading text-xl font-semibold tracking-tight">{t("title")}</h1>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">{t("meta")}</CardTitle>
+      <Tile className="gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <TileTitle as="h2">{t("meta")}</TileTitle>
           <ProgramDialog
             program={{
               id: program.id,
@@ -51,31 +46,25 @@ export default async function ProgramSettingsPage({
               thesisMaxAttempts: program.thesisMaxAttempts,
             }}
           />
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">{t("name")}</dt>
-            <dd className="font-medium">{program.name}</dd>
-            <dt className="text-muted-foreground">{t("degreeType")}</dt>
-            <dd>{program.degreeType ?? "–"}</dd>
-            <dt className="text-muted-foreground">{t("institution")}</dt>
-            <dd>{program.institution ?? "–"}</dd>
-            <dt className="text-muted-foreground">{t("targetEcts")}</dt>
-            <dd>{program.targetEcts ?? "–"}</dd>
-            <dt className="text-muted-foreground">{t("thesisMaxAttempts")}</dt>
-            <dd>{program.thesisMaxAttempts}</dd>
-          </dl>
-        </CardContent>
-      </Card>
+        </div>
+        <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <dt className="bp-row__sub">{t("name")}</dt>
+          <dd className="m-0 font-bold">{program.name}</dd>
+          <dt className="bp-row__sub">{t("degreeType")}</dt>
+          <dd className="m-0">{program.degreeType ?? "–"}</dd>
+          <dt className="bp-row__sub">{t("institution")}</dt>
+          <dd className="m-0">{program.institution ?? "–"}</dd>
+          <dt className="bp-row__sub">{t("targetEcts")}</dt>
+          <dd className="m-0">{program.targetEcts ?? "–"}</dd>
+          <dt className="bp-row__sub">{t("thesisMaxAttempts")}</dt>
+          <dd className="m-0">{program.thesisMaxAttempts}</dd>
+        </dl>
+      </Tile>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("gradeScale")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <GradeScaleEditor programId={program.id} initialScale={program.gradeScale} />
-        </CardContent>
-      </Card>
+      <Tile className="gap-3">
+        <TileTitle as="h2">{t("gradeScale")}</TileTitle>
+        <GradeScaleEditor programId={program.id} initialScale={program.gradeScale} />
+      </Tile>
     </div>
   )
 }
